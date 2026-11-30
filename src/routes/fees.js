@@ -9,7 +9,11 @@ router.get('/', (req, res) => {
   let q = `SELECT f.*, s.name as student_name, s.admission_no, c.name as class_name, c.section
     FROM fees f JOIN students s ON f.student_id = s.id LEFT JOIN classes c ON s.class_id = c.id WHERE 1=1`;
   const params = [];
-  if (student_id) { q += ' AND f.student_id = ?'; params.push(student_id); }
+  if (req.user.role === 'student') {
+    q += ' AND f.student_id = ?';
+    params.push(req.user.linked_id || -1);
+  }
+  if (student_id && req.user.role !== 'student') { q += ' AND f.student_id = ?'; params.push(student_id); }
   if (status) { q += ' AND f.status = ?'; params.push(status); }
   if (month) { q += ' AND f.month = ?'; params.push(month); }
   if (year) { q += ' AND f.year = ?'; params.push(year); }

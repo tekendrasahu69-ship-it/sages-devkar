@@ -774,15 +774,52 @@ textarea.form-input { resize: vertical; min-height: 80px; }
 
 <!-- Login Screen -->
 <div id="loginScreen">
-  <div class="login-card">
+  <div class="login-card" style="max-width:440px">
     <div class="login-emblem">
-      <div class="login-icon-wrap">
-        <i class="fas fa-graduation-cap"></i>
+      <div class="login-icon-wrap" id="loginPortalIconWrap">
+        <i class="fas fa-graduation-cap" id="loginPortalIcon"></i>
       </div>
       <div class="login-school-name">PM SHRI SAGES Devkar</div>
-      <div class="login-subtitle">School Management Portal</div>
+      <div class="login-subtitle" id="loginPortalSubtitle">Choose Your Portal to Sign In</div>
     </div>
-    <div class="login-form">
+
+    <!-- Step 1: 4-Portal Chooser -->
+    <div id="portalSelector" class="login-form">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:10px">
+        <button type="button" onclick="openPortalLogin('student')" style="padding:18px 12px;border:1.5px solid var(--border);border-radius:12px;background:#f8fafc;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:8px;transition:0.2s" onmouseover="this.style.borderColor='#0D2137';this.style.background='#eef4fb'" onmouseout="this.style.borderColor='var(--border)';this.style.background='#f8fafc'">
+          <div style="width:44px;height:44px;border-radius:50%;background:#e0f2fe;color:#0369a1;display:flex;align-items:center;justify-content:center;font-size:1.25rem"><i class="fas fa-user-graduate"></i></div>
+          <strong style="color:#0D2137;font-size:0.9rem">Student</strong>
+          <span style="font-size:0.7rem;color:var(--text-light)">Student Login</span>
+        </button>
+        <button type="button" onclick="openPortalLogin('teacher')" style="padding:18px 12px;border:1.5px solid var(--border);border-radius:12px;background:#f8fafc;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:8px;transition:0.2s" onmouseover="this.style.borderColor='#0D2137';this.style.background='#eef4fb'" onmouseout="this.style.borderColor='var(--border)';this.style.background='#f8fafc'">
+          <div style="width:44px;height:44px;border-radius:50%;background:#dcfce7;color:#15803d;display:flex;align-items:center;justify-content:center;font-size:1.25rem"><i class="fas fa-chalkboard-teacher"></i></div>
+          <strong style="color:#0D2137;font-size:0.9rem">Teacher</strong>
+          <span style="font-size:0.7rem;color:var(--text-light)">Teacher Login</span>
+        </button>
+        <button type="button" onclick="openPortalLogin('principal')" style="padding:18px 12px;border:1.5px solid var(--border);border-radius:12px;background:#f8fafc;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:8px;transition:0.2s" onmouseover="this.style.borderColor='#0D2137';this.style.background='#eef4fb'" onmouseout="this.style.borderColor='var(--border)';this.style.background='#f8fafc'">
+          <div style="width:44px;height:44px;border-radius:50%;background:#fef3c7;color:#b45309;display:flex;align-items:center;justify-content:center;font-size:1.25rem"><i class="fas fa-landmark"></i></div>
+          <strong style="color:#0D2137;font-size:0.9rem">Principal</strong>
+          <span style="font-size:0.7rem;color:var(--text-light)">Principal Login</span>
+        </button>
+        <button type="button" onclick="openPortalLogin('host')" style="padding:18px 12px;border:1.5px solid #F5A623;border-radius:12px;background:#fffbeb;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:8px;transition:0.2s" onmouseover="this.style.background='#fef3c7'" onmouseout="this.style.background='#fffbeb'">
+          <div style="width:44px;height:44px;border-radius:50%;background:#0D2137;color:#F5A623;display:flex;align-items:center;justify-content:center;font-size:1.25rem"><i class="fas fa-user-shield"></i></div>
+          <strong style="color:#0D2137;font-size:0.9rem">Host (Owner)</strong>
+          <span style="font-size:0.7rem;color:#b45309">Full Master Edit</span>
+        </button>
+      </div>
+      <div style="font-size:0.73rem;color:var(--text-light);text-align:center;margin-top:8px">
+        Direct URLs: <code>/student</code> &bull; <code>/teacher</code> &bull; <code>/principal</code> &bull; <code>/host</code>
+      </div>
+    </div>
+
+    <!-- Step 2: Dedicated Role Login Form -->
+    <div id="portalLoginBox" class="login-form" style="display:none">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+        <button type="button" onclick="showPortalSelector()" style="background:none;border:none;color:var(--primary);font-size:0.8rem;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:5px">
+          <i class="fas fa-arrow-left"></i> Switch Portal
+        </button>
+        <span id="loginPortalBadge" class="badge badge-primary">PORTAL</span>
+      </div>
       <div class="form-group">
         <label for="loginUsername">Username</label>
         <div class="input-wrap">
@@ -803,7 +840,7 @@ textarea.form-input { resize: vertical; min-height: 80px; }
           <a href="javascript:void(0)" onclick="openForgotPassword()" style="font-size:0.78rem;color:var(--primary);font-weight:600;text-decoration:none">Forgot Password?</a>
         </div>
       </div>
-      <button class="btn-login" onclick="login()">
+      <button class="btn-login" id="btnSignInMain" onclick="login()">
         <i class="fas fa-sign-in-alt" style="margin-right:8px"></i> Sign In
       </button>
       <div id="socialLoginBox" style="margin-top:14px;display:none">
@@ -827,13 +864,10 @@ textarea.form-input { resize: vertical; min-height: 80px; }
           </button>
         </div>
       </div>
-      <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border)">
-        <div style="font-size:0.75rem;color:var(--text-light);text-align:center;margin-bottom:8px;font-weight:500">Quick Portal Login (Demo)</div>
-        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
-          <button type="button" class="btn btn-sm btn-outline" onclick="quickLogin('admin','admin123')" style="justify-content:center;font-size:0.75rem"><i class="fas fa-user-shield"></i> Admin</button>
-          <button type="button" class="btn btn-sm btn-outline" onclick="quickLogin('teacher','teacher123')" style="justify-content:center;font-size:0.75rem"><i class="fas fa-chalkboard-teacher"></i> Teacher</button>
-          <button type="button" class="btn btn-sm btn-outline" onclick="quickLogin('student','student123')" style="justify-content:center;font-size:0.75rem"><i class="fas fa-user-graduate"></i> Student</button>
-        </div>
+      <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);text-align:center">
+        <button type="button" id="btnQuickFillPortal" class="btn btn-sm btn-outline" onclick="fillPortalDemo()" style="width:100%;justify-content:center;font-size:0.76rem">
+          <i class="fas fa-bolt"></i> Quick Sign-In to This Portal
+        </button>
       </div>
     </div>
     <div class="login-footer">
@@ -864,62 +898,68 @@ textarea.form-input { resize: vertical; min-height: 80px; }
       </div>
     </div>
     <div class="sidebar-nav" id="sidebarNav">
-      <div class="nav-section-title" data-roles="admin,teacher,student">Main</div>
-      <div class="nav-link active" data-page="dashboard" data-roles="admin,teacher,student" onclick="navigateTo('dashboard')">
+      <div class="nav-section-title" data-roles="host,principal,admin,teacher,student">Main</div>
+      <div class="nav-link active" data-page="dashboard" data-roles="host,principal,admin,teacher,student" onclick="navigateTo('dashboard')">
         <i class="fas fa-gauge-high"></i><span>Dashboard</span>
       </div>
-      <div class="nav-link" data-page="classroom" data-roles="admin,teacher,student" onclick="navigateTo('classroom')">
+      <div class="nav-link" data-page="classroom" data-roles="host,principal,admin,teacher,student" onclick="navigateTo('classroom')">
         <i class="fas fa-door-open"></i><span id="navClassroomLabel">Classroom Entry</span>
       </div>
-      <div class="nav-link" data-page="students" data-roles="admin,teacher" onclick="navigateTo('students')">
+      <div class="nav-link" data-page="students" data-roles="host,principal,admin,teacher" onclick="navigateTo('students')">
         <i class="fas fa-user-graduate"></i><span>Students</span>
       </div>
-      <div class="nav-link" data-page="teachers" data-roles="admin" onclick="navigateTo('teachers')">
+      <div class="nav-link" data-page="teachers" data-roles="host,principal,admin" onclick="navigateTo('teachers')">
         <i class="fas fa-chalkboard-teacher"></i><span>Teachers</span>
       </div>
-      <div class="nav-section-title" data-roles="admin,teacher,student">Academic</div>
-      <div class="nav-link" data-page="attendance" data-roles="admin,teacher,student" onclick="navigateTo('attendance')">
+      <div class="nav-section-title" data-roles="host,principal,admin,teacher,student">Academic</div>
+      <div class="nav-link" data-page="attendance" data-roles="host,principal,admin,teacher,student" onclick="navigateTo('attendance')">
         <i class="fas fa-clipboard-list"></i><span id="navAttendanceLabel">Attendance</span>
       </div>
-      <div class="nav-link" data-page="homework" data-roles="admin,teacher,student" onclick="navigateTo('homework')">
+      <div class="nav-link" data-page="homework" data-roles="host,principal,admin,teacher,student" onclick="navigateTo('homework')">
         <i class="fas fa-book-open"></i><span id="navHomeworkLabel">Homework</span>
       </div>
-      <div class="nav-link" data-page="exams" data-roles="admin,teacher,student" onclick="navigateTo('exams')">
+      <div class="nav-link" data-page="exams" data-roles="host,principal,admin,teacher,student" onclick="navigateTo('exams')">
         <i class="fas fa-file-alt"></i><span id="navExamsLabel">Examinations</span>
       </div>
-      <div class="nav-link" data-page="timetable" data-roles="admin,teacher,student" onclick="navigateTo('timetable')">
+      <div class="nav-link" data-page="timetable" data-roles="host,principal,admin,teacher,student" onclick="navigateTo('timetable')">
         <i class="fas fa-calendar-alt"></i><span>Timetable</span>
       </div>
-      <div class="nav-section-title" data-roles="admin,teacher,student">Campus &amp; Community</div>
-      <div class="nav-link" data-page="meetings" data-roles="admin,teacher,student" onclick="navigateTo('meetings')">
+      <div class="nav-link" data-page="smartboard" data-roles="host,principal,admin,teacher,student" onclick="navigateTo('smartboard')">
+        <i class="fas fa-tv"></i><span>Live Smart Board</span>
+      </div>
+      <div class="nav-section-title" data-roles="host,principal,admin,teacher,student">Campus &amp; Community</div>
+      <div class="nav-link" data-page="meetings" data-roles="host,principal,admin,teacher,student" onclick="navigateTo('meetings')">
         <i class="fas fa-handshake"></i><span>Meetings &amp; PTM</span>
       </div>
-      <div class="nav-link" data-page="events" data-roles="admin,teacher,student" onclick="navigateTo('events')">
+      <div class="nav-link" data-page="events" data-roles="host,principal,admin,teacher,student" onclick="navigateTo('events')">
         <i class="fas fa-calendar-star"></i><span>Functions &amp; Festivals</span>
       </div>
-      <div class="nav-link" data-page="notices" data-roles="admin,teacher,student" onclick="navigateTo('notices')">
+      <div class="nav-link" data-page="notices" data-roles="host,principal,admin,teacher,student" onclick="navigateTo('notices')">
         <i class="fas fa-bullhorn"></i><span>Notice Board</span>
       </div>
-      <div class="nav-link" data-page="library" data-roles="admin,teacher,student" onclick="navigateTo('library')">
+      <div class="nav-link" data-page="library" data-roles="host,principal,admin,teacher,student" onclick="navigateTo('library')">
         <i class="fas fa-book"></i><span>Library</span>
       </div>
-      <div class="nav-link" data-page="transport" data-roles="admin,teacher,student" onclick="navigateTo('transport')">
+      <div class="nav-link" data-page="transport" data-roles="host,principal,admin,teacher,student" onclick="navigateTo('transport')">
         <i class="fas fa-bus"></i><span>Transport / Bus</span>
       </div>
-      <div class="nav-link" data-page="leaves" data-roles="admin,teacher,student" onclick="navigateTo('leaves')">
+      <div class="nav-link" data-page="leaves" data-roles="host,principal,admin,teacher,student" onclick="navigateTo('leaves')">
         <i class="fas fa-envelope-open-text"></i><span>Leave Applications</span>
       </div>
-      <div class="nav-link" data-page="feedback" data-roles="admin,teacher,student" onclick="navigateTo('feedback')">
+      <div class="nav-link" data-page="feedback" data-roles="host,principal,admin,teacher,student" onclick="navigateTo('feedback')">
         <i class="fas fa-comments"></i><span>Feedback &amp; Helpdesk</span>
       </div>
-      <div class="nav-section-title" data-roles="admin,student">Administration</div>
-      <div class="nav-link" data-page="fees" data-roles="admin,student" onclick="navigateTo('fees')">
+      <div class="nav-section-title" data-roles="host,principal,admin,student">Administration</div>
+      <div class="nav-link" data-page="fees" data-roles="host,principal,admin,student" onclick="navigateTo('fees')">
         <i class="fas fa-rupee-sign"></i><span id="navFeesLabel">Fee Management</span>
       </div>
-      <div class="nav-link" data-page="classes" data-roles="admin" onclick="navigateTo('classes')">
+      <div class="nav-link" data-page="classes" data-roles="host,principal,admin" onclick="navigateTo('classes')">
         <i class="fas fa-chalkboard"></i><span>Classes</span>
       </div>
-      <div class="nav-link" data-page="settings" data-roles="admin,teacher,student" onclick="navigateTo('settings')">
+      <div class="nav-link" data-page="cctv" data-roles="host,principal" onclick="navigateTo('cctv')">
+        <i class="fas fa-video"></i><span>CCTV Cameras</span>
+      </div>
+      <div class="nav-link" data-page="settings" data-roles="host,principal,admin,teacher,student" onclick="navigateTo('settings')">
         <i class="fas fa-cog"></i><span>Settings</span>
       </div>
     </div>
@@ -1461,6 +1501,74 @@ textarea.form-input { resize: vertical; min-height: 80px; }
         <div id="feedbackGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:16px"></div>
       </div>
 
+      <!-- LIVE SMART BOARD & CLASS VIDEO SECTION -->
+      <div id="page-smartboard" class="page">
+        <div class="page-header">
+          <div class="page-title">
+            <h2>Live Smart Board &amp; Class Feed</h2>
+            <span class="badge badge-success" id="sbLiveBadge"><i class="fas fa-circle" style="font-size:0.55rem;margin-right:4px"></i> LIVE SYNC</span>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <select id="sbClassSelect" class="form-input" style="width:auto" onchange="connectSmartBoard()"></select>
+            <button class="btn btn-sm btn-outline" onclick="loadSmartBoardSessions()"><i class="fas fa-history"></i> Saved Lessons</button>
+          </div>
+        </div>
+        <div id="sbTeacherControls" class="card" style="margin-bottom:14px;display:none">
+          <div class="card-body" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+            <input id="sbSubject" class="form-input" style="max-width:160px" placeholder="Subject (e.g. Maths)"/>
+            <input id="sbTitle" class="form-input" style="max-width:220px" placeholder="Lesson title..."/>
+            <div style="display:flex;gap:6px;align-items:center">
+              <button class="btn btn-sm" style="background:#0D2137;color:#fff" onclick="setSbColor('#0D2137')">Black</button>
+              <button class="btn btn-sm" style="background:#2563eb;color:#fff" onclick="setSbColor('#2563eb')">Blue</button>
+              <button class="btn btn-sm" style="background:#dc2626;color:#fff" onclick="setSbColor('#dc2626')">Red</button>
+              <button class="btn btn-sm" style="background:#16a34a;color:#fff" onclick="setSbColor('#16a34a')">Green</button>
+              <button class="btn btn-sm btn-outline" onclick="setSbColor('#ffffff', 18)"><i class="fas fa-eraser"></i> Eraser</button>
+            </div>
+            <button class="btn btn-sm btn-danger" onclick="clearSmartBoard()"><i class="fas fa-trash"></i> Clear</button>
+            <button class="btn btn-sm btn-accent" onclick="saveSmartBoardSnapshot()"><i class="fas fa-save"></i> Save Lesson</button>
+          </div>
+        </div>
+        <div class="card" style="margin-bottom:18px">
+          <div class="card-header" style="display:flex;justify-content:space-between;align-items:center">
+            <h3 id="sbSessionTitle"><i class="fas fa-tv" style="color:var(--accent);margin-right:8px"></i> Smart Board Live Screen</h3>
+            <span id="sbTeacherInfo" style="font-size:0.8rem;color:var(--text-light)">Waiting for teacher...</span>
+          </div>
+          <div class="card-body" style="padding:12px;background:#f8fafc;text-align:center">
+            <canvas id="sbCanvas" width="900" height="440" style="width:100%;max-width:900px;background:#ffffff;border:2px solid var(--border);border-radius:10px;touch-action:none;cursor:crosshair"></canvas>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><h3><i class="fas fa-film" style="color:var(--primary);margin-right:8px"></i> Recorded Smart Board Lessons</h3></div>
+          <div class="card-body">
+            <div id="sbSessionsGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CCTV CAMERAS PAGE (Principal & Host ONLY) -->
+      <div id="page-cctv" class="page">
+        <div class="page-header">
+          <div class="page-title">
+            <h2><i class="fas fa-video" style="color:var(--danger);margin-right:6px"></i> Campus CCTV Live Monitor</h2>
+            <span class="badge badge-accent">Principal &amp; Host Only</span>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn btn-outline" onclick="toggleLocalCameraTest()"><i class="fas fa-camera"></i> Test Live Camera</button>
+            <button class="btn btn-accent" onclick="openAddCctv()"><i class="fas fa-plus"></i> Add CCTV Camera</button>
+          </div>
+        </div>
+        <div id="cctvLocalTestCard" class="card" style="margin-bottom:16px;display:none">
+          <div class="card-header" style="display:flex;justify-content:space-between;align-items:center">
+            <h3><i class="fas fa-circle" style="color:var(--danger);font-size:0.65rem"></i> Live Camera Preview</h3>
+            <button class="btn btn-sm btn-danger" onclick="stopLocalCameraTest()">Stop Preview</button>
+          </div>
+          <div class="card-body" style="text-align:center">
+            <video id="cctvLocalVideo" autoplay playsinline muted style="width:100%;max-width:540px;border-radius:10px;background:#000"></video>
+          </div>
+        </div>
+        <div id="cctvGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px"></div>
+      </div>
+
       <!-- SETTINGS PAGE -->
       <div id="page-settings" class="page">
         <div class="page-header">
@@ -1647,6 +1755,57 @@ const PERIODS = [
 const AVATAR_COLORS = ['#3498db','#e74c3c','#2ecc71','#9b59b6','#e67e22','#1abc9c','#e91e63','#ff5722','#607d8b','#795548'];
 
 // ============================================================
+//  ROLE HELPERS & PORTAL LOGIN SWITCHER
+// ============================================================
+let selectedPortal = null;
+const PORTAL_META = {
+  student:   { title: 'Student Portal Login', subtitle: 'View homework, attendance, results & festivals', icon: 'fa-user-graduate', badge: 'STUDENT PORTAL', demoUser: 'student', demoPass: 'student123' },
+  teacher:   { title: 'Teacher Portal Login', subtitle: 'Classroom check-in, attendance, marks & PTM', icon: 'fa-chalkboard-teacher', badge: 'TEACHER PORTAL', demoUser: 'teacher', demoPass: 'teacher123' },
+  principal: { title: 'Principal Portal Login', subtitle: 'Full school administration & monitoring', icon: 'fa-landmark', badge: 'PRINCIPAL PORTAL', demoUser: 'principal', demoPass: 'principal123' },
+  host:      { title: 'Host / Master Owner Login', subtitle: 'Full master control — edit anything in system', icon: 'fa-user-shield', badge: 'HOST MASTER', demoUser: 'host', demoPass: 'host123' }
+};
+
+function isAdminRole() {
+  return ['admin', 'principal', 'host'].includes(currentUser?.role);
+}
+function isStaffRole() {
+  return isAdminRole() || currentUser?.role === 'teacher';
+}
+
+function openPortalLogin(portal) {
+  if (!PORTAL_META[portal]) return showPortalSelector();
+  selectedPortal = portal;
+  const m = PORTAL_META[portal];
+  document.getElementById('portalSelector').style.display = 'none';
+  document.getElementById('portalLoginBox').style.display = 'block';
+  document.getElementById('loginPortalIcon').className = 'fas ' + m.icon;
+  document.getElementById('loginPortalSubtitle').textContent = m.title + ' — ' + m.subtitle;
+  document.getElementById('loginPortalBadge').textContent = m.badge;
+  document.getElementById('loginUsername').value = '';
+  document.getElementById('loginPassword').value = '';
+  if (window.location.pathname !== '/' + portal) {
+    try { window.history.replaceState({}, '', '/' + portal); } catch (e) {}
+  }
+  loadOAuthButtons();
+}
+
+function showPortalSelector() {
+  selectedPortal = null;
+  document.getElementById('portalSelector').style.display = 'block';
+  document.getElementById('portalLoginBox').style.display = 'none';
+  document.getElementById('loginPortalIcon').className = 'fas fa-graduation-cap';
+  document.getElementById('loginPortalSubtitle').textContent = 'Choose Your Portal to Sign In';
+  if (window.location.pathname !== '/') {
+    try { window.history.replaceState({}, '', '/'); } catch (e) {}
+  }
+}
+
+function fillPortalDemo() {
+  const m = PORTAL_META[selectedPortal] || PORTAL_META.host;
+  quickLogin(m.demoUser, m.demoPass);
+}
+
+// ============================================================
 //  AUTH
 // ============================================================
 function togglePw() {
@@ -1662,13 +1821,15 @@ async function login() {
   if (!username || !password) return toast('Enter username and password', 'error');
 
   showLoading();
+  let serverResponded = false;
   try {
     const res = await fetch(API + '/api/auth/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username, password })
+      body: JSON.stringify({ username, password, portal: selectedPortal })
     });
     const data = await res.json();
+    serverResponded = true;
     if (!res.ok) throw new Error(data.error || 'Login failed');
     token = data.token;
     currentUser = data.user;
@@ -1679,39 +1840,31 @@ async function login() {
     navigateTo('dashboard');
     toast('Welcome back, ' + currentUser.name + '!', 'success');
   } catch(e) {
-    // Fallback: demo login
-    if (username === 'admin' && password === 'admin123') {
-      currentUser = { id: 1, name: 'Admin User', username: 'admin', role: 'admin' };
-      token = 'demo_token';
+    if (serverResponded) {
+      toast(e.message || 'Login failed', 'error');
+      return;
+    }
+    // Offline fallback only when no backend server is reachable
+    const offlineAccounts = {
+      host:      { pass: 'host123',      user: { id: 1, name: 'System Host (Owner)', username: 'host', role: 'host' }, tok: 'demo_token' },
+      admin:     { pass: 'admin123',     user: { id: 1, name: 'Administrator', username: 'admin', role: 'host' }, tok: 'demo_token' },
+      principal: { pass: 'principal123', user: { id: 4, name: 'Principal (SAGES Devkar)', username: 'principal', role: 'principal' }, tok: 'demo_token' },
+      teacher:   { pass: 'teacher123',   user: { id: 2, name: 'Priya Sharma', username: 'teacher', role: 'teacher' }, tok: 'demo_token_teacher' },
+      student:   { pass: 'student123',   user: { id: 3, name: 'Aarav Verma', username: 'student', role: 'student', class_id: 1 }, tok: 'demo_token_student' }
+    };
+    const match = offlineAccounts[username];
+    if (match && match.pass === password) {
+      currentUser = match.user;
+      token = match.tok;
       localStorage.setItem('sages_token', token);
       localStorage.setItem('sages_user', JSON.stringify(currentUser));
       showApp();
       seedDemoData();
       await loadCaches();
       navigateTo('dashboard');
-      toast('Welcome back, Admin! (Demo Mode)', 'success');
-    } else if (username === 'teacher' && password === 'teacher123') {
-      currentUser = { id: 2, name: 'Priya Sharma', username: 'teacher', role: 'teacher' };
-      token = 'demo_token_teacher';
-      localStorage.setItem('sages_token', token);
-      localStorage.setItem('sages_user', JSON.stringify(currentUser));
-      showApp();
-      seedDemoData();
-      await loadCaches();
-      navigateTo('dashboard');
-      toast('Welcome, Priya Sharma! (Demo Mode)', 'success');
-    } else if (username === 'student' && password === 'student123') {
-      currentUser = { id: 3, name: 'Aarav Verma', username: 'student', role: 'student', class_id: 1 };
-      token = 'demo_token_student';
-      localStorage.setItem('sages_token', token);
-      localStorage.setItem('sages_user', JSON.stringify(currentUser));
-      showApp();
-      seedDemoData();
-      await loadCaches();
-      navigateTo('dashboard');
-      toast('Welcome, Aarav Verma! (Demo Mode)', 'success');
+      toast('Welcome, ' + currentUser.name + '!', 'success');
     } else {
-      toast('Invalid credentials. Try admin/admin123', 'error');
+      toast('Invalid credentials', 'error');
     }
   } finally {
     hideLoading();
@@ -2165,6 +2318,8 @@ function showApp() {
 function applyRoleUI() {
   const role = currentUser?.role || 'student';
   const portalMap = {
+    host: 'Host Master Panel',
+    principal: 'Principal Portal',
     admin: 'Admin Portal',
     teacher: 'Teacher Portal',
     student: 'Student Portal'
@@ -2191,14 +2346,17 @@ function applyRoleUI() {
   if (feeLbl) feeLbl.textContent = role === 'student' ? 'My Fees' : 'Fee Management';
 
   // Hide teacher/admin-only action buttons for students
-  const isStaff = role === 'admin' || role === 'teacher';
-  const hideForStudent = ['btnAddMeeting', 'btnAddHomework', 'btnAddEvent', 'btnAddBook', 'btnIssueBook'];
+  const isStaff = isStaffRole();
+  const canAssignWork = ['teacher', 'host'].includes(role);
+  const hideForStudent = ['btnAddMeeting', 'btnAddEvent', 'btnAddBook', 'btnIssueBook'];
   hideForStudent.forEach(id => {
     const btn = document.getElementById(id);
     if (btn) btn.style.display = isStaff ? '' : 'none';
   });
+  const btnHw = document.getElementById('btnAddHomework');
+  if (btnHw) btnHw.style.display = canAssignWork ? '' : 'none';
   const btnRoute = document.getElementById('btnAddRoute');
-  if (btnRoute) btnRoute.style.display = role === 'admin' ? '' : 'none';
+  if (btnRoute) btnRoute.style.display = isAdminRole() ? '' : 'none';
 }
 
 function updateSidebarUser() {
@@ -2269,6 +2427,8 @@ async function loadPage(page) {
     case 'transport':   loadTransport(); break;
     case 'leaves':      loadLeaves(); break;
     case 'feedback':    loadFeedback(); break;
+    case 'smartboard':  initSmartBoard(); break;
+    case 'cctv':        loadCctv(); break;
     case 'settings':    loadSettings(); break;
   }
 }
@@ -2284,7 +2444,7 @@ async function loadCaches() {
 }
 
 function populateClassDropdowns() {
-  const selectors = ['filterClass','attClassSelect','examClassFilter','ttClassSelect','summClass','sFormClass','examFormClass','ciClassId','hwClassFilter'];
+  const selectors = ['filterClass','attClassSelect','examClassFilter','ttClassSelect','summClass','sFormClass','examFormClass','ciClassId','hwClassFilter','sbClassSelect'];
   selectors.forEach(id => {
     const el = document.getElementById(id);
     if (!el) return;
@@ -2463,20 +2623,22 @@ function renderStudentsTable() {
     tbody.innerHTML = '<tr><td colspan="9"><div class="empty-state"><i class="fas fa-user-graduate"></i><h3>No students found</h3><p>Try adjusting filters</p></div></td></tr>';
     return;
   }
+  const isHost = currentUser?.role === 'host';
   tbody.innerHTML = studentsData.map((s,i) => `
     <tr>
       <td>${i+1}</td>
-      <td><div class="td-name"><div class="avatar" style="background:${avatarColor(s.name)}">${getInitials(s.name)}</div>${escHtml(s.name)}</div></td>
+      <td><div class="td-name"><div class="avatar" style="background:${avatarColor(s.name)}">${getInitials(s.name)}</div><div>${escHtml(s.name)}${s.student_uid?`<div style="font-size:0.7rem;color:var(--primary);font-family:monospace">ID: ${escHtml(s.student_uid)}</div>`:''}</div></div></td>
       <td style="font-family:monospace;font-size:0.82rem">${escHtml(s.admission_no||'')}</td>
       <td>${escHtml(s.class_name||'')}</td>
       <td>${escHtml(s.gender||'')}</td>
       <td>${escHtml(s.father_name||'')}</td>
-      <td>${escHtml(s.phone||'')}</td>
+      <td>${escHtml(s.guardian_phone||s.phone||'')}</td>
       <td>${statusBadge(s.status)}</td>
       <td>
         <div class="action-btns">
+          ${isHost?`<button class="btn btn-sm btn-accent btn-icon" title="Reset Student Unique ID / Password (Host Only)" onclick="resetStudentCreds(${s.id},'${escHtml(s.name)}')"><i class="fas fa-key"></i></button>`:''}
           <button class="btn btn-sm btn-outline btn-icon" title="Edit" onclick="editStudent(${s.id})"><i class="fas fa-edit"></i></button>
-          ${currentUser?.role==='admin'?`<button class="btn btn-sm btn-danger btn-icon" title="Delete" onclick="deleteStudent(${s.id})"><i class="fas fa-trash"></i></button>`:''}
+          ${isAdminRole()?`<button class="btn btn-sm btn-danger btn-icon" title="Delete" onclick="deleteStudent(${s.id})"><i class="fas fa-trash"></i></button>`:''}
         </div>
       </td>
     </tr>`).join('');
@@ -2544,11 +2706,38 @@ async function saveStudent() {
   if (_currentStudentId) {
     await api('PUT', '/api/students/'+_currentStudentId, body);
     toast('Student updated successfully');
+    closeModal(); loadStudents();
   } else {
-    await api('POST', '/api/students', body);
-    toast('Student added successfully');
+    const res = await api('POST', '/api/students', body);
+    closeModal(); loadStudents();
+    if (res.generated_username) {
+      showModal('Unique Student ID Generated', `
+        <div style="font-size:0.86rem;line-height:1.6">
+          <p style="margin-bottom:10px">Give these private credentials to <strong>${escHtml(name)}</strong> (only Student &amp; Host can manage this):</p>
+          <div style="background:#f8fafc;border:1px solid var(--border);padding:12px;border-radius:8px;font-family:monospace">
+            <div><strong>Student ID / Username:</strong> ${escHtml(res.generated_username)}</div>
+            <div><strong>Temporary Password:</strong> ${escHtml(res.generated_password)}</div>
+          </div>
+        </div>
+      `, null, 'modal-sm', true);
+    } else {
+      toast('Student added successfully');
+    }
   }
-  closeModal(); loadStudents();
+}
+
+async function resetStudentCreds(id, name) {
+  const res = await api('POST', `/api/students/${id}/reset-credentials`, {});
+  showModal('Student Credentials Reset (Host Only)', `
+    <div style="font-size:0.86rem;line-height:1.6">
+      <p style="margin-bottom:10px">New private login credentials for <strong>${escHtml(name)}</strong>:</p>
+      <div style="background:#f8fafc;border:1px solid var(--border);padding:12px;border-radius:8px;font-family:monospace">
+        <div><strong>Student ID / Username:</strong> ${escHtml(res.username)}</div>
+        <div><strong>New Password:</strong> ${escHtml(res.password)}</div>
+      </div>
+    </div>
+  `, null, 'modal-sm', true);
+  loadStudents();
 }
 
 function deleteStudent(id) {
@@ -2586,7 +2775,7 @@ function renderTeachersGrid() {
       <div style="margin-top:6px">${statusBadge(t.status)}</div>
       <div class="teacher-actions">
         <button class="btn btn-sm btn-outline" onclick="editTeacher(${t.id})"><i class="fas fa-edit"></i> Edit</button>
-        ${currentUser?.role==='admin'?`<button class="btn btn-sm btn-danger" onclick="deleteTeacher(${t.id})"><i class="fas fa-trash"></i></button>`:''}
+        ${isAdminRole()?`<button class="btn btn-sm btn-danger" onclick="deleteTeacher(${t.id})"><i class="fas fa-trash"></i></button>`:''}
       </div>
     </div>`).join('');
 }
@@ -2771,7 +2960,7 @@ function renderExamsGrid() {
           <i class="fas fa-list-ol"></i> Results
         </button>
         <button class="btn btn-sm btn-outline btn-icon" onclick="editExam(${e.id})"><i class="fas fa-edit"></i></button>
-        ${currentUser?.role==='admin'?`<button class="btn btn-sm btn-danger btn-icon" onclick="deleteExam(${e.id})"><i class="fas fa-trash"></i></button>`:''}
+        ${isAdminRole()?`<button class="btn btn-sm btn-danger btn-icon" onclick="deleteExam(${e.id})"><i class="fas fa-trash"></i></button>`:''}
       </div>
     </div>`).join('');
 }
@@ -2835,7 +3024,9 @@ async function loadExamResults(examId) {
   if (!studs.length) { el.innerHTML = '<div class="empty-state"><i class="fas fa-users"></i><h3>No students in this class</h3></div>'; return; }
   const resMap = {};
   list.forEach(r => { resMap[r.student_id || r.id] = r; });
-  el.innerHTML = `<div class="table-wrap"><table>
+  const canEnterMarks = ['teacher', 'host'].includes(currentUser?.role);
+  el.innerHTML = `${!canEnterMarks ? `<div style="margin-bottom:10px"><span class="badge badge-warning"><i class="fas fa-eye"></i> View Only (${escHtml((currentUser?.role||'').toUpperCase())}) — Only Teachers can enter marks</span></div>` : ''}
+  <div class="table-wrap"><table>
     <thead><tr><th>Roll No</th><th>Name</th><th>Marks / ${exam.max_marks}</th><th>Grade</th></tr></thead>
     <tbody id="resultsTbody">${studs.map(s => {
       const sid = s.student_id || s.id;
@@ -2845,14 +3036,14 @@ async function loadExamResults(examId) {
       return `<tr>
         <td>${s.roll_no||'—'}</td>
         <td>${escHtml(s.name)}</td>
-        <td><input type="number" class="results-input" id="res_${sid}" value="${marks}" min="0" max="${exam.max_marks}" oninput="updateGrade(${sid},${exam.max_marks})"/></td>
+        <td><input type="number" class="results-input" id="res_${sid}" value="${marks}" min="0" max="${exam.max_marks}" ${canEnterMarks ? `oninput="updateGrade(${sid},${exam.max_marks})"` : 'readonly style="background:#f1f5f9"'}/></td>
         <td id="grade_${sid}">${grade?`<span class="badge ${gradeColor(grade)}">${grade}</span>`:''}</td>
       </tr>`;
     }).join('')}</tbody>
   </table></div>
-  <div style="margin-top:16px;display:flex;justify-content:flex-end">
+  ${canEnterMarks ? `<div style="margin-top:16px;display:flex;justify-content:flex-end">
     <button class="btn btn-success" onclick="saveResults(${examId})"><i class="fas fa-save"></i> Save Results</button>
-  </div>`;
+  </div>` : ''}`;
 }
 
 function updateGrade(studentId, maxMarks) {
@@ -2922,7 +3113,7 @@ function renderNoticeCards() {
         <span><i class="fas fa-user" style="margin-right:4px"></i>${escHtml(n.posted_by||'Admin')}</span>
         <span style="display:flex;align-items:center;gap:10px">
           <span>${formatDate(n.date)}</span>
-          ${currentUser?.role==='admin'?`
+          ${isAdminRole()?`
             <button class="btn btn-sm btn-outline btn-icon" onclick="editNotice(${n.id})"><i class="fas fa-edit"></i></button>
             <button class="btn btn-sm btn-danger btn-icon" onclick="deleteNotice(${n.id})"><i class="fas fa-trash"></i></button>
           `:''}
@@ -3069,7 +3260,7 @@ function renderFeesTable() {
     <td>
       <div class="action-btns">
         <button class="btn btn-sm btn-outline btn-icon" onclick="editFee(${f.id})"><i class="fas fa-edit"></i></button>
-        ${currentUser?.role==='admin'?`<button class="btn btn-sm btn-danger btn-icon" onclick="deleteFee(${f.id})"><i class="fas fa-trash"></i></button>`:''}
+        ${isAdminRole()?`<button class="btn btn-sm btn-danger btn-icon" onclick="deleteFee(${f.id})"><i class="fas fa-trash"></i></button>`:''}
       </div>
     </td>
   </tr>`).join('');
@@ -3136,7 +3327,7 @@ function renderClassesGrid() {
       <div class="class-info"><i class="fas fa-chalkboard-teacher"></i> ${escHtml(c.teacher_name||'—')}</div>
       <div class="action-btns">
         <button class="btn btn-sm btn-outline" onclick="editClass(${c.id})"><i class="fas fa-edit"></i> Edit</button>
-        ${currentUser?.role==='admin'?`<button class="btn btn-sm btn-danger btn-icon" onclick="deleteClass(${c.id})"><i class="fas fa-trash"></i></button>`:''}
+        ${isAdminRole()?`<button class="btn btn-sm btn-danger btn-icon" onclick="deleteClass(${c.id})"><i class="fas fa-trash"></i></button>`:''}
       </div>
     </div>`).join('');
 }
@@ -3189,7 +3380,7 @@ async function loadClassroomPage() {
   const role = currentUser?.role || 'student';
 
   const card = document.getElementById('teacherCheckinCard');
-  if (card) card.style.display = (role === 'admin' || role === 'teacher') ? 'block' : 'none';
+  if (card) card.style.display = isStaffRole() ? 'block' : 'none';
 
   const qs = new URLSearchParams({ date });
   if (period) qs.set('period', period);
@@ -3227,7 +3418,7 @@ async function loadClassroomPage() {
           ${log.exited_at ? ' &bull; Exited: ' + escHtml(log.exited_at) : ''}
         </div>
       `;
-      if (log.status === 'entered' && (role === 'admin' || role === 'teacher')) {
+      if (log.status === 'entered' && isStaffRole()) {
         actionHtml = `<button class="btn btn-sm btn-outline" style="margin-top:10px;width:100%;justify-content:center" onclick="classroomCheckOut(${log.id})"><i class="fas fa-sign-out-alt"></i> Complete / Exit Class</button>`;
       }
     }
@@ -3285,7 +3476,7 @@ function renderMeetingsGrid() {
     grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1"><i class="fas fa-handshake"></i><h3>No meetings scheduled</h3></div>';
     return;
   }
-  const isStaff = currentUser?.role === 'admin' || currentUser?.role === 'teacher';
+  const isStaff = isAdminRole() || currentUser?.role === 'teacher';
   const typeLabel = { ptm: 'Parent-Teacher (PTM)', staff: 'Staff Meeting', smc: 'SMC / Committee', student: 'Student Council', other: 'Other' };
   grid.innerHTML = list.map(m => `
     <div class="card" style="padding:18px;border-left:4px solid ${m.status==='completed'?'var(--success)':'var(--accent)'}">
@@ -3386,7 +3577,7 @@ async function loadHomework() {
     grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1"><i class="fas fa-book-open"></i><h3>No homework assigned yet</h3></div>';
     return;
   }
-  const isStaff = role === 'admin' || role === 'teacher';
+  const canEditHw = ['teacher', 'host'].includes(role);
   grid.innerHTML = homeworkData.map(h => `
     <div class="card" style="padding:18px;border-top:4px solid var(--primary)">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
@@ -3399,7 +3590,7 @@ async function loadHomework() {
         <span><i class="fas fa-user"></i> ${escHtml(h.teacher_name || 'Teacher')}</span>
         <span>${h.due_date ? '<i class="fas fa-clock"></i> Due: ' + formatDate(h.due_date) : ''}</span>
       </div>
-      ${isStaff ? `<div style="margin-top:10px;text-align:right">
+      ${canEditHw ? `<div style="margin-top:10px;text-align:right">
         <button class="btn btn-sm btn-danger" onclick="deleteHomework(${h.id})"><i class="fas fa-trash"></i> Delete</button>
       </div>` : ''}
     </div>
@@ -3456,7 +3647,7 @@ function renderEventsGrid() {
   if (badge) badge.textContent = list.length;
   const grid = document.getElementById('eventsGrid');
   if (!list.length) { grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1"><i class="fas fa-calendar-star"></i><h3>No functions or festivals yet</h3></div>'; return; }
-  const isStaff = currentUser?.role === 'admin' || currentUser?.role === 'teacher';
+  const isStaff = isAdminRole() || currentUser?.role === 'teacher';
   grid.innerHTML = list.map(e => {
     const evDate = e.event_date || e.date || new Date().toISOString().split('T')[0];
     const evType = e.event_type || e.type || 'general';
@@ -3483,7 +3674,7 @@ function renderEventsGrid() {
             <i class="fas ${e.joined ? 'fa-check-circle' : 'fa-hand-paper'}"></i> ${e.joined ? 'Joined' : 'Participate'}
           </button>
           ${isStaff ? `<button class="btn btn-sm btn-outline" onclick="editEvent(${e.id})"><i class="fas fa-edit"></i> Edit</button>` : ''}
-          ${currentUser?.role==='admin'?`<button class="btn btn-sm btn-danger" onclick="deleteEvent(${e.id})"><i class="fas fa-trash"></i></button>`:''}
+          ${isAdminRole()?`<button class="btn btn-sm btn-danger" onclick="deleteEvent(${e.id})"><i class="fas fa-trash"></i></button>`:''}
         </div>
       </div>
     </div>`;
@@ -3550,17 +3741,17 @@ async function loadLibrary() {
   const [books, issues] = await Promise.all([api('GET', '/api/library/books'), api('GET', '/api/library/issues')]);
   libraryBooksData = books;
   document.getElementById('booksCount').textContent = books.length;
-  const isStaff = currentUser?.role === 'admin' || currentUser?.role === 'teacher';
+  const isStaff = isAdminRole() || currentUser?.role === 'teacher';
 
   document.getElementById('libraryBooksTable').innerHTML = books.length ? `<div class="table-wrap"><table>
-    <thead><tr><th>Title</th><th>Author</th><th>Category</th><th>Shelf</th><th>Available / Total</th>${currentUser?.role==='admin'?'<th>Action</th>':''}</tr></thead>
+    <thead><tr><th>Title</th><th>Author</th><th>Category</th><th>Shelf</th><th>Available / Total</th>${isAdminRole()?'<th>Action</th>':''}</tr></thead>
     <tbody>${books.map(b => `<tr>
       <td><strong>${escHtml(b.title)}</strong>${b.isbn?`<div style="font-size:0.72rem;color:var(--text-light)">ISBN: ${escHtml(b.isbn)}</div>`:''}</td>
       <td>${escHtml(b.author||'—')}</td>
       <td><span class="badge badge-primary">${escHtml(b.category||'Book')}</span></td>
       <td>${escHtml(b.shelf||'—')}</td>
       <td><span class="badge ${b.available_copies>0?'badge-success':'badge-danger'}">${b.available_copies} / ${b.total_copies}</span></td>
-      ${currentUser?.role==='admin'?`<td><button class="btn btn-sm btn-danger" onclick="deleteBook(${b.id})"><i class="fas fa-trash"></i></button></td>`:''}
+      ${isAdminRole()?`<td><button class="btn btn-sm btn-danger" onclick="deleteBook(${b.id})"><i class="fas fa-trash"></i></button></td>`:''}
     </tr>`).join('')}</tbody></table></div>` : '<div class="empty-state"><i class="fas fa-book"></i><h3>No books in catalog</h3></div>';
 
   document.getElementById('libraryIssuesTable').innerHTML = issues.length ? `<div class="table-wrap"><table>
@@ -3652,7 +3843,7 @@ async function loadTransport() {
       <div><i class="fas fa-clock"></i> ${escHtml(r.timing || '—')}</div>
       <div><i class="fas fa-user"></i> Driver: ${escHtml(r.driver_name || '—')} (${escHtml(r.driver_phone || '—')})</div>
     </div>
-    ${currentUser?.role==='admin'?`<div style="margin-top:10px;text-align:right"><button class="btn btn-sm btn-danger" onclick="deleteRoute(${r.id})"><i class="fas fa-trash"></i></button></div>`:''}
+    ${isAdminRole()?`<div style="margin-top:10px;text-align:right"><button class="btn btn-sm btn-danger" onclick="deleteRoute(${r.id})"><i class="fas fa-trash"></i></button></div>`:''}
   </div>`).join('');
 }
 
@@ -3698,7 +3889,7 @@ async function loadLeaves() {
   document.getElementById('leavesCount').textContent = leaves.length;
   const grid = document.getElementById('leavesGrid');
   if (!leaves.length) { grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1"><i class="fas fa-envelope-open-text"></i><h3>No leave applications</h3></div>'; return; }
-  const isStaff = currentUser?.role === 'admin' || currentUser?.role === 'teacher';
+  const isStaff = isAdminRole() || currentUser?.role === 'teacher';
   grid.innerHTML = leaves.map(l => `<div class="card" style="padding:18px;border-left:4px solid ${l.status==='approved'?'var(--success)':(l.status==='rejected'?'var(--danger)':'var(--warning)')}">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
       <span class="badge badge-primary">${escHtml(l.leave_type)}</span>
@@ -3758,7 +3949,7 @@ async function loadFeedback() {
     <div style="font-size:0.75rem;color:var(--text-light);margin-bottom:8px">By ${escHtml(f.sender_name)} (${escHtml(f.sender_role)})</div>
     <p style="font-size:0.84rem;margin-bottom:8px">${escHtml(f.message)}</p>
     ${f.reply ? `<div style="background:#f0fdf4;border:1px solid #bbf7d0;padding:8px 10px;border-radius:8px;font-size:0.8rem;color:#166534;margin-bottom:8px"><strong>Reply:</strong> ${escHtml(f.reply)}</div>` : ''}
-    ${currentUser?.role==='admin' && f.status==='open' ? `<button class="btn btn-sm btn-success" onclick="resolveFeedback(${f.id})"><i class="fas fa-check"></i> Mark Resolved</button>` : ''}
+    ${isAdminRole() && f.status==='open' ? `<button class="btn btn-sm btn-success" onclick="resolveFeedback(${f.id})"><i class="fas fa-check"></i> Mark Resolved</button>` : ''}
   </div>`).join('');
 }
 
@@ -3786,12 +3977,259 @@ async function resolveFeedback(id) {
 }
 
 // ============================================================
+//  LIVE SMART BOARD & RECORDED LESSONS
+// ============================================================
+let _sbEs = null;
+let _sbColor = '#0D2137';
+let _sbSize = 3;
+let _sbDrawing = false;
+let _sbLast = null;
+let _sbBound = false;
+
+function setSbColor(c, sz) { _sbColor = c; _sbSize = sz || 3; }
+
+function drawSbStroke(ctx, s) {
+  ctx.strokeStyle = s.color || '#0D2137';
+  ctx.lineWidth = s.size || 3;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.moveTo(s.x0, s.y0);
+  ctx.lineTo(s.x1, s.y1);
+  ctx.stroke();
+}
+
+function initSmartBoard() {
+  populateClassDropdowns();
+  const sel = document.getElementById('sbClassSelect');
+  if (sel && !sel.value && classesCache.length) {
+    sel.value = currentUser?.class_id || classesCache[0].id;
+  }
+  const canDraw = ['teacher', 'host'].includes(currentUser?.role);
+  const ctrl = document.getElementById('sbTeacherControls');
+  if (ctrl) ctrl.style.display = canDraw ? 'block' : 'none';
+
+  const canvas = document.getElementById('sbCanvas');
+  if (canvas && !_sbBound) {
+    _sbBound = true;
+    const getPos = (ev) => {
+      const rect = canvas.getBoundingClientRect();
+      const pt = ev.touches ? ev.touches[0] : ev;
+      return {
+        x: ((pt.clientX - rect.left) / rect.width) * canvas.width,
+        y: ((pt.clientY - rect.top) / rect.height) * canvas.height
+      };
+    };
+    const startDraw = (ev) => {
+      if (!['teacher', 'host'].includes(currentUser?.role)) return;
+      ev.preventDefault();
+      _sbDrawing = true;
+      _sbLast = getPos(ev);
+    };
+    const moveDraw = (ev) => {
+      if (!_sbDrawing) return;
+      ev.preventDefault();
+      const cur = getPos(ev);
+      const stroke = { x0: _sbLast.x, y0: _sbLast.y, x1: cur.x, y1: cur.y, color: _sbColor, size: _sbSize };
+      drawSbStroke(canvas.getContext('2d'), stroke);
+      _sbLast = cur;
+      const cid = document.getElementById('sbClassSelect').value || 1;
+      fetch(API + '/api/smartboard/draw', {
+        method: 'POST', headers: getHeaders(),
+        body: JSON.stringify({
+          class_id: cid, stroke,
+          subject: document.getElementById('sbSubject')?.value.trim(),
+          title: document.getElementById('sbTitle')?.value.trim()
+        })
+      }).catch(() => {});
+    };
+    const endDraw = () => { _sbDrawing = false; _sbLast = null; };
+    canvas.addEventListener('mousedown', startDraw);
+    canvas.addEventListener('mousemove', moveDraw);
+    window.addEventListener('mouseup', endDraw);
+    canvas.addEventListener('touchstart', startDraw, { passive: false });
+    canvas.addEventListener('touchmove', moveDraw, { passive: false });
+    window.addEventListener('touchend', endDraw);
+  }
+  connectSmartBoard();
+  loadSmartBoardSessions();
+}
+
+function connectSmartBoard() {
+  const cid = document.getElementById('sbClassSelect')?.value || currentUser?.class_id || 1;
+  const canvas = document.getElementById('sbCanvas');
+  const ctx = canvas?.getContext('2d');
+  if (!ctx) return;
+
+  if (_sbEs) { _sbEs.close(); _sbEs = null; }
+  if (!token || token.startsWith('demo_token')) return;
+
+  _sbEs = new EventSource(`${API}/api/smartboard/stream?class_id=${cid}&token=${encodeURIComponent(token)}`);
+  _sbEs.addEventListener('init', (e) => {
+    const data = JSON.parse(e.data);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    (data.strokes || []).forEach(s => drawSbStroke(ctx, s));
+    if (data.meta?.teacher_name) {
+      document.getElementById('sbTeacherInfo').textContent = `Live: ${data.meta.teacher_name} (${data.meta.subject || 'Class'})`;
+    }
+  });
+  _sbEs.addEventListener('stroke', (e) => {
+    const data = JSON.parse(e.data);
+    drawSbStroke(ctx, data.stroke);
+    if (data.meta?.teacher_name) {
+      document.getElementById('sbTeacherInfo').textContent = `Live: ${data.meta.teacher_name} (${data.meta.subject || 'Class'})`;
+    }
+  });
+  _sbEs.addEventListener('clear', () => {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+  });
+  _sbEs.addEventListener('snapshot', () => {
+    loadSmartBoardSessions();
+  });
+}
+
+async function clearSmartBoard() {
+  const cid = document.getElementById('sbClassSelect')?.value || 1;
+  const canvas = document.getElementById('sbCanvas');
+  canvas?.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+  await api('POST', '/api/smartboard/clear', { class_id: cid });
+  toast('Smart Board cleared', 'info');
+}
+
+async function saveSmartBoardSnapshot() {
+  const cid = document.getElementById('sbClassSelect')?.value || 1;
+  const canvas = document.getElementById('sbCanvas');
+  const snapshot_data = canvas.toDataURL('image/png');
+  await api('POST', '/api/smartboard/snapshot', {
+    class_id: cid,
+    subject: document.getElementById('sbSubject')?.value.trim() || 'General',
+    title: document.getElementById('sbTitle')?.value.trim() || 'Smart Board Lesson',
+    snapshot_data
+  });
+  toast('Lesson saved for students!');
+  loadSmartBoardSessions();
+}
+
+async function loadSmartBoardSessions() {
+  const cid = document.getElementById('sbClassSelect')?.value || '';
+  const list = await api('GET', '/api/smartboard/sessions' + (cid ? '?class_id=' + cid : ''));
+  const grid = document.getElementById('sbSessionsGrid');
+  if (!grid) return;
+  if (!list.length) {
+    grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1"><i class="fas fa-tv"></i><h3>No saved board lessons yet</h3></div>';
+    return;
+  }
+  grid.innerHTML = list.map(s => `<div style="border:1px solid var(--border);border-radius:10px;overflow:hidden;background:#fff">
+    ${s.snapshot_data ? `<img src="${s.snapshot_data}" style="width:100%;height:150px;object-fit:cover;background:#f8fafc;border-bottom:1px solid var(--border)"/>` : ''}
+    <div style="padding:10px 12px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+        <span class="badge badge-accent">${escHtml(s.subject||'Lesson')}</span>
+        <span style="font-size:0.72rem;color:var(--text-light)">${escHtml((s.class_name||'')+' '+(s.section||''))}</span>
+      </div>
+      <strong style="font-size:0.86rem;color:var(--primary)">${escHtml(s.title||'Smart Board')}</strong>
+      <div style="font-size:0.74rem;color:var(--text-light);margin-top:3px">By ${escHtml(s.teacher_name||'Teacher')}</div>
+    </div>
+  </div>`).join('');
+}
+
+// ============================================================
+//  CCTV CAMERAS (Principal & Host ONLY)
+// ============================================================
+let _cctvStream = null;
+
+async function loadCctv() {
+  if (!['principal', 'host'].includes(currentUser?.role)) {
+    toast('CCTV restricted to Principal and Host only', 'error');
+    return navigateTo('dashboard');
+  }
+  const cams = await api('GET', '/api/cctv');
+  const grid = document.getElementById('cctvGrid');
+  if (!cams.length) {
+    grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1"><i class="fas fa-video"></i><h3>No CCTV cameras configured</h3></div>';
+    return;
+  }
+  grid.innerHTML = cams.map(c => `<div class="card" style="overflow:hidden;border-top:4px solid ${c.status==='online'?'var(--success)':'var(--danger)'}">
+    <div style="background:#0a1622;height:190px;display:flex;align-items:center;justify-content:center;position:relative;color:#94a3b8">
+      ${c.stream_url
+        ? (c.stream_type === 'video'
+            ? `<video src="${escHtml(c.stream_url)}" autoplay muted controls style="width:100%;height:100%;object-fit:cover"></video>`
+            : `<img src="${escHtml(c.stream_url)}" alt="${escHtml(c.name)}" style="width:100%;height:100%;object-fit:cover" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"/>
+               <div style="display:none;flex-direction:column;align-items:center;gap:6px"><i class="fas fa-video-slash" style="font-size:1.8rem"></i><small>Stream unreachable</small></div>`)
+        : `<div style="text-align:center;padding:16px"><i class="fas fa-video" style="font-size:2rem;color:#F5A623;margin-bottom:8px"></i><div style="font-size:0.8rem">No IP/Stream URL Set</div><small style="opacity:0.75">Click Edit to link NVR/MJPEG/HLS feed</small></div>`}
+      <span class="badge ${c.status==='online'?'badge-success':'badge-danger'}" style="position:absolute;top:10px;left:10px"><i class="fas fa-circle" style="font-size:0.5rem;margin-right:4px"></i> ${escHtml(c.status.toUpperCase())}</span>
+    </div>
+    <div style="padding:14px">
+      <h4 style="color:var(--primary);margin-bottom:4px">${escHtml(c.name)}</h4>
+      <div style="font-size:0.78rem;color:var(--text-light);margin-bottom:10px"><i class="fas fa-map-marker-alt"></i> ${escHtml(c.location||'Campus')}</div>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-sm btn-outline" onclick="editCctv(${c.id},'${escHtml(c.name)}','${escHtml(c.location||'')}','${escHtml(c.stream_url||'')}','${escHtml(c.stream_type||'mjpeg')}','${escHtml(c.status||'online')}')"><i class="fas fa-cog"></i> Configure Feed</button>
+        <button class="btn btn-sm btn-danger" onclick="deleteCctv(${c.id})"><i class="fas fa-trash"></i></button>
+      </div>
+    </div>
+  </div>`).join('');
+}
+
+let _currentCctvId = null;
+function openAddCctv() { _currentCctvId = null; showModal('Add CCTV Camera', buildCctvForm({}), 'saveCctv()'); }
+function editCctv(id, name, location, stream_url, stream_type, status) {
+  _currentCctvId = id;
+  showModal('Configure CCTV Camera', buildCctvForm({ name, location, stream_url, stream_type, status }), 'saveCctv()');
+}
+
+function buildCctvForm(c) {
+  return `<div style="display:flex;flex-direction:column;gap:12px">
+    <div><label class="form-label">Camera Name *</label><input id="camName" class="form-input" value="${escHtml(c.name||'')}" placeholder="e.g. Main Gate / Class 10-A"/></div>
+    <div><label class="form-label">Location</label><input id="camLoc" class="form-input" value="${escHtml(c.location||'')}" placeholder="Floor / Building"/></div>
+    <div><label class="form-label">Live Stream URL (MJPEG / HTTP / MP4 / HLS)</label><input id="camUrl" class="form-input" value="${escHtml(c.stream_url||'')}" placeholder="http://192.168.1.50:8080/video"/></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div><label class="form-label">Stream Type</label><select id="camType" class="form-input"><option value="mjpeg" ${c.stream_type==='mjpeg'?'selected':''}>MJPEG / Image Stream</option><option value="video" ${c.stream_type==='video'?'selected':''}>Video / HLS / MP4</option></select></div>
+      <div><label class="form-label">Status</label><select id="camStatus" class="form-input"><option value="online" ${c.status!=='offline'?'selected':''}>Online</option><option value="offline" ${c.status==='offline'?'selected':''}>Offline</option></select></div>
+    </div>
+  </div>`;
+}
+
+async function saveCctv() {
+  const name = document.getElementById('camName').value.trim();
+  if (!name) return toast('Camera name required', 'error');
+  const body = {
+    name,
+    location: document.getElementById('camLoc').value.trim(),
+    stream_url: document.getElementById('camUrl').value.trim(),
+    stream_type: document.getElementById('camType').value,
+    status: document.getElementById('camStatus').value
+  };
+  if (_currentCctvId) await api('PUT', '/api/cctv/' + _currentCctvId, body);
+  else await api('POST', '/api/cctv', body);
+  toast('CCTV camera saved'); closeModal(); loadCctv();
+}
+
+function deleteCctv(id) {
+  confirmDelete('Remove this CCTV camera?', async () => { await api('DELETE', '/api/cctv/' + id); toast('Camera removed', 'info'); loadCctv(); });
+}
+
+async function toggleLocalCameraTest() {
+  try {
+    _cctvStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+    document.getElementById('cctvLocalVideo').srcObject = _cctvStream;
+    document.getElementById('cctvLocalTestCard').style.display = 'block';
+  } catch (e) {
+    toast('Camera permission denied or unavailable on this device', 'error');
+  }
+}
+
+function stopLocalCameraTest() {
+  if (_cctvStream) { _cctvStream.getTracks().forEach(t => t.stop()); _cctvStream = null; }
+  document.getElementById('cctvLocalTestCard').style.display = 'none';
+}
+
+// ============================================================
 //  SETTINGS
 // ============================================================
+let _currentUserIdEdit = null;
 async function loadSettings() {
   const tabOAuth = document.getElementById('tabBtnOAuth');
-  if (tabOAuth) tabOAuth.style.display = currentUser?.role === 'admin' ? '' : 'none';
-  if (currentUser?.role === 'admin') {
+  if (tabOAuth) tabOAuth.style.display = isAdminRole() ? '' : 'none';
+  if (isAdminRole()) {
     usersData = await api('GET', '/api/settings/users');
     renderUsersTable();
     try {
@@ -3823,29 +4261,42 @@ function renderUsersTable() {
     <td>${i+1}</td>
     <td><div class="td-name"><div class="avatar" style="background:${avatarColor(u.name)};width:30px;height:30px;font-size:0.7rem">${getInitials(u.name)}</div>${escHtml(u.name)}</div></td>
     <td style="font-family:monospace">${escHtml(u.username||'')}</td>
-    <td><span class="badge ${u.role==='admin'?'badge-accent':'badge-primary'}">${escHtml(u.role||'')}</span></td>
-    <td>${statusBadge(u.status)}</td>
+    <td><span class="badge ${['host','principal','admin'].includes(u.role)?'badge-accent':'badge-primary'}">${escHtml((u.role||'').toUpperCase())}</span></td>
+    <td>${statusBadge(u.status || 'active')}</td>
     <td>
       <div class="action-btns">
-        ${u.id!==currentUser?.id&&currentUser?.role==='admin'?`<button class="btn btn-sm btn-danger btn-icon" onclick="deleteUser(${u.id})"><i class="fas fa-trash"></i></button>`:'<span style="color:var(--text-light);font-size:0.78rem">You</span>'}
+        ${isAdminRole()?`<button class="btn btn-sm btn-outline btn-icon" title="Edit / Reset Password" onclick="editUser(${u.id})"><i class="fas fa-edit"></i></button>`:''}
+        ${u.id!==currentUser?.id&&isAdminRole()?`<button class="btn btn-sm btn-danger btn-icon" onclick="deleteUser(${u.id})"><i class="fas fa-trash"></i></button>`:'<span style="color:var(--text-light);font-size:0.78rem">You</span>'}
       </div>
     </td>
   </tr>`).join('');
 }
 
-function openAddUser() { showModal('Add User', buildUserForm(), 'saveUser()'); }
+function openAddUser() { _currentUserIdEdit = null; showModal('Add User', buildUserForm({}), 'saveUser()'); }
+function editUser(id) {
+  const u = usersData.find(x => x.id === id);
+  if (!u) return;
+  _currentUserIdEdit = id;
+  showModal('Edit User / Reset Password', buildUserForm(u), 'saveUser()');
+}
 
-function buildUserForm() {
-  return `<div style="display:flex;flex-direction:column;gap:14px">
-    <div><label class="form-label">Full Name *</label><input id="uFormName" class="form-input" placeholder="Full name"/></div>
-    <div><label class="form-label">Username *</label><input id="uFormUser" class="form-input" placeholder="Login username"/></div>
-    <div><label class="form-label">Password *</label><input type="password" id="uFormPass" class="form-input" placeholder="Set password"/></div>
-    <div><label class="form-label">Role</label>
-      <select id="uFormRole" class="form-input">
-        <option value="teacher">Teacher</option>
-        <option value="admin">Admin</option>
-        <option value="accountant">Accountant</option>
-      </select>
+function buildUserForm(u) {
+  const isHost = currentUser?.role === 'host';
+  const roleOpts = [
+    ['student', 'Student'],
+    ['teacher', 'Teacher'],
+    ['principal', 'Principal'],
+    ['admin', 'Admin'],
+    ...(isHost ? [['host', 'Host (Owner)']] : [])
+  ].map(([val, lbl]) => `<option value="${val}" ${u.role===val?'selected':''}>${lbl}</option>`).join('');
+  const clsOpts = '<option value="">None / Not Applicable</option>' + classesCache.map(c => `<option value="${c.id}" ${u.class_id==c.id?'selected':''}>${escHtml(c.name+' '+c.section)}</option>`).join('');
+  return `<div style="display:flex;flex-direction:column;gap:12px">
+    <div><label class="form-label">Full Name *</label><input id="uFormName" class="form-input" value="${escHtml(u.name||'')}" placeholder="Full name"/></div>
+    <div><label class="form-label">Username *</label><input id="uFormUser" class="form-input" value="${escHtml(u.username||'')}" placeholder="Login username"/></div>
+    <div><label class="form-label">${_currentUserIdEdit ? 'New Password (leave blank to keep unchanged)' : 'Password *'}</label><input type="password" id="uFormPass" class="form-input" placeholder="${_currentUserIdEdit ? 'Optional new password' : 'Set password'}"/></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div><label class="form-label">Role</label><select id="uFormRole" class="form-input">${roleOpts}</select></div>
+      <div><label class="form-label">Class (For Students)</label><select id="uFormClass" class="form-input">${clsOpts}</select></div>
     </div>
   </div>`;
 }
@@ -3854,10 +4305,21 @@ async function saveUser() {
   const name = document.getElementById('uFormName').value.trim();
   const user = document.getElementById('uFormUser').value.trim();
   const pass = document.getElementById('uFormPass').value;
-  if (!name||!user||!pass) return toast('All fields required','error');
-  const body = { name, username:user, password:pass, role:document.getElementById('uFormRole').value, status:'active' };
-  await api('POST','/api/settings/users', body);
-  toast('User added'); closeModal(); loadSettings();
+  if (!name||!user||(!_currentUserIdEdit && !pass)) return toast('Fill all required fields','error');
+  const body = {
+    name, username: user,
+    password: pass || undefined,
+    role: document.getElementById('uFormRole').value,
+    class_id: document.getElementById('uFormClass').value || null
+  };
+  if (_currentUserIdEdit) {
+    await api('PUT', '/api/settings/users/' + _currentUserIdEdit, body);
+    toast('User updated');
+  } else {
+    await api('POST', '/api/settings/users', body);
+    toast('User added');
+  }
+  closeModal(); loadSettings();
 }
 
 function deleteUser(id) {
@@ -4055,9 +4517,13 @@ async function loadOAuthButtons() {
 
 async function init() {
   updateDateTime();
-  loadOAuthButtons();
-  // Handle OAuth callback redirect (?oauth_token=...&oauth_user=...)
+  // Detect portal from URL path (/student, /teacher, /principal, /host) or ?portal=...
   const qs = new URLSearchParams(window.location.search);
+  const pathPortal = window.location.pathname.replace(/^\/+|\/+$/g, '').toLowerCase();
+  const queryPortal = (qs.get('portal') || '').toLowerCase();
+  const initialPortal = PORTAL_META[pathPortal] ? pathPortal : (PORTAL_META[queryPortal] ? queryPortal : null);
+  if (initialPortal) openPortalLogin(initialPortal);
+  else loadOAuthButtons();
   const oauthToken = qs.get('oauth_token');
   const oauthUser = qs.get('oauth_user');
   const oauthErr = qs.get('oauth_error');

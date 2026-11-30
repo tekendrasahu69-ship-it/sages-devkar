@@ -24,7 +24,12 @@ router.get('/', (req, res) => {
   res.json(db.prepare(q).all(...params));
 });
 
-router.post('/', authorize('admin', 'teacher'), (req, res) => {
+router.post('/', (req, res, next) => {
+  if (!['teacher', 'host'].includes(req.user.role)) {
+    return res.status(403).json({ error: 'Only Teachers or Host can assign homework (Principal has view-only access)' });
+  }
+  next();
+}, (req, res) => {
   const { class_id, subject, title, description, due_date } = req.body;
   if (!class_id || !subject || !title) return res.status(400).json({ error: 'class_id, subject and title required' });
   const r = db.prepare(`
@@ -34,7 +39,12 @@ router.post('/', authorize('admin', 'teacher'), (req, res) => {
   res.json({ id: r.lastInsertRowid, message: 'Homework assigned successfully' });
 });
 
-router.delete('/:id', authorize('admin', 'teacher'), (req, res) => {
+router.delete('/:id', (req, res, next) => {
+  if (!['teacher', 'host'].includes(req.user.role)) {
+    return res.status(403).json({ error: 'Only Teachers or Host can delete homework' });
+  }
+  next();
+}, (req, res) => {
   db.prepare('DELETE FROM homework WHERE id = ?').run(req.params.id);
   res.json({ message: 'Homework deleted' });
 });

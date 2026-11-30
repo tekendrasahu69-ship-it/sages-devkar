@@ -7,7 +7,7 @@ router.use(authenticate);
 router.get('/', (req, res) => {
   let q = 'SELECT * FROM feedback WHERE 1=1';
   const params = [];
-  if (req.user.role !== 'admin') {
+  if (!['admin', 'principal', 'host'].includes(req.user.role)) {
     q += ' AND user_id = ?';
     params.push(req.user.id);
   }

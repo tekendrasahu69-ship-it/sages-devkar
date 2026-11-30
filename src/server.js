@@ -30,6 +30,8 @@ app.use('/api/library', require('./routes/library'));
 app.use('/api/transport', require('./routes/transport'));
 app.use('/api/leaves', require('./routes/leaves'));
 app.use('/api/feedback', require('./routes/feedback'));
+app.use('/api/cctv', require('./routes/cctv'));
+app.use('/api/smartboard', require('./routes/smartboard'));
 
 // Global error handler
 app.use((err, req, res, next) => {

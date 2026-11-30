@@ -62,7 +62,10 @@ function initDB() {
       name TEXT NOT NULL,
       username TEXT UNIQUE NOT NULL,
       password TEXT NOT NULL,
-      role TEXT NOT NULL CHECK(role IN ('admin','teacher','student')),
+      role TEXT NOT NULL CHECK(role IN ('host','principal','admin','teacher','student')),
+      linked_id INTEGER,
+      class_id INTEGER,
+      email TEXT,
       created_at TEXT DEFAULT (datetime('now'))
     );
 
@@ -310,6 +313,27 @@ function initDB() {
       client_id TEXT DEFAULT '',
       client_secret TEXT DEFAULT ''
     );
+
+    CREATE TABLE IF NOT EXISTS cctv_cameras (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      location TEXT,
+      stream_url TEXT DEFAULT '',
+      stream_type TEXT DEFAULT 'mjpeg',
+      status TEXT DEFAULT 'online',
+      created_at TEXT DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS smartboard_sessions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      class_id INTEGER NOT NULL,
+      teacher_name TEXT,
+      subject TEXT,
+      title TEXT,
+      snapshot_data TEXT,
+      is_live INTEGER DEFAULT 1,
+      updated_at TEXT DEFAULT (datetime('now'))
+    );
   `);
 
   // Safe migrations for existing databases
@@ -317,9 +341,34 @@ function initDB() {
   safeAlter('ALTER TABLE users ADD COLUMN linked_id INTEGER');
   safeAlter('ALTER TABLE users ADD COLUMN class_id INTEGER');
   safeAlter('ALTER TABLE users ADD COLUMN email TEXT');
+  safeAlter('ALTER TABLE students ADD COLUMN student_uid TEXT');
   safeAlter('ALTER TABLE events ADD COLUMN event_time TEXT');
   safeAlter('ALTER TABLE events ADD COLUMN venue TEXT');
   safeAlter('ALTER TABLE events ADD COLUMN incharge TEXT');
+
+  // Migrate users table CHECK constraint if old schema doesn't include 'host'/'principal'
+  const userTbl = db.prepare(`SELECT sql FROM sqlite_master WHERE type='table' AND name='users'`).get();
+  if (userTbl && !userTbl.sql.includes("'host'")) {
+    db.exec(`
+      PRAGMA foreign_keys=OFF;
+      CREATE TABLE users_new (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL,
+        username TEXT UNIQUE NOT NULL,
+        password TEXT NOT NULL,
+        role TEXT NOT NULL CHECK(role IN ('host','principal','admin','teacher','student')),
+        linked_id INTEGER,
+        class_id INTEGER,
+        email TEXT,
+        created_at TEXT DEFAULT (datetime('now'))
+      );
+      INSERT INTO users_new (id, name, username, password, role, linked_id, class_id, email, created_at)
+      SELECT id, name, username, password, role, linked_id, class_id, email, created_at FROM users;
+      DROP TABLE users;
+      ALTER TABLE users_new RENAME TO users;
+      PRAGMA foreign_keys=ON;
+    `);
+  }
 
   // Default settings
   const settings = db.prepare('SELECT id FROM school_settings WHERE id = 1').get();
@@ -337,11 +386,23 @@ function initDB() {
     }
   }
 
-  // Default admin
+  // Default admin (legacy), host (owner), and principal
   const admin = db.prepare('SELECT id FROM users WHERE username = ?').get('admin');
   if (!admin) {
     const hash = bcrypt.hashSync('admin123', 10);
-    db.prepare('INSERT INTO users (name, username, password, role) VALUES (?, ?, ?, ?)').run('Principal / Admin', 'admin', hash, 'admin');
+    db.prepare('INSERT INTO users (name, username, password, role) VALUES (?, ?, ?, ?)').run('Administrator', 'admin', hash, 'host');
+  }
+
+  const hostUser = db.prepare('SELECT id FROM users WHERE username = ?').get('host');
+  if (!hostUser) {
+    const hash = bcrypt.hashSync('host123', 10);
+    db.prepare('INSERT INTO users (name, username, password, role) VALUES (?, ?, ?, ?)').run('System Host (Owner)', 'host', hash, 'host');
+  }
+
+  const principalUser = db.prepare('SELECT id FROM users WHERE username = ?').get('principal');
+  if (!principalUser) {
+    const hash = bcrypt.hashSync('principal123', 10);
+    db.prepare('INSERT INTO users (name, username, password, role) VALUES (?, ?, ?, ?)').run('Principal (SAGES Devkar)', 'principal', hash, 'principal');
   }
 
   // Default demo teacher + user
@@ -454,6 +515,20 @@ function initDB() {
     );
     db.prepare('INSERT INTO transport_routes (route_name, bus_number, driver_name, driver_phone, stops, timing, monthly_fee) VALUES (?,?,?,?,?,?,?)').run(
       'Route 2: Bemetara - Parpodi', 'CG-25-G-0415', 'Suresh Sahu', '9826333444', 'Parpodi → Khairjhiti → Ward 03 → SAGES Campus', '07:20 AM - 02:40 PM', 600
+    );
+  }
+
+  // Sample CCTV Camera slots for Principal & Host
+  const camCount = db.prepare('SELECT COUNT(*) as c FROM cctv_cameras').get().c;
+  if (camCount === 0) {
+    db.prepare('INSERT INTO cctv_cameras (name, location, stream_url, stream_type, status) VALUES (?,?,?,?,?)').run(
+      'Main Gate & Entrance', 'Ward 03 Campus Gate', '', 'mjpeg', 'online'
+    );
+    db.prepare('INSERT INTO cctv_cameras (name, location, stream_url, stream_type, status) VALUES (?,?,?,?,?)').run(
+      'Class 10-A Smart Classroom', 'First Floor Block A', '', 'mjpeg', 'online'
+    );
+    db.prepare('INSERT INTO cctv_cameras (name, location, stream_url, stream_type, status) VALUES (?,?,?,?,?)').run(
+      'Computer & ICT Lab', 'Ground Floor Wing B', '', 'mjpeg', 'online'
     );
   }
 

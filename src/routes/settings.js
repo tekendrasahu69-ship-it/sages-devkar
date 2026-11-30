@@ -15,17 +15,39 @@ router.put('/', authorize('admin'), (req, res) => {
 });
 
 router.get('/users', authorize('admin'), (req, res) => {
-  res.json(db.prepare('SELECT id, name, username, role, created_at FROM users ORDER BY role, name').all());
+  res.json(db.prepare('SELECT id, name, username, role, linked_id, class_id, email, created_at FROM users ORDER BY role, name').all());
 });
 
 router.post('/users', authorize('admin'), (req, res) => {
   const bcrypt = require('bcryptjs');
-  const { name, username, password, role } = req.body;
+  const { name, username, password, role, class_id, email } = req.body;
   if (!name || !username || !password || !role) return res.status(400).json({ error: 'All fields required' });
+  if (role === 'host' && req.user.role !== 'host') return res.status(403).json({ error: 'Only Host can create another Host' });
   try {
     const hash = bcrypt.hashSync(password, 10);
-    const r = db.prepare('INSERT INTO users (name, username, password, role) VALUES (?,?,?,?)').run(name, username, hash, role);
+    const r = db.prepare('INSERT INTO users (name, username, password, role, class_id, email) VALUES (?,?,?,?,?,?)').run(name, username, hash, role, class_id || null, email || null);
     res.json({ id: r.lastInsertRowid, message: 'User created' });
+  } catch (e) {
+    if (e.message.includes('UNIQUE')) return res.status(400).json({ error: 'Username already exists' });
+    res.status(500).json({ error: e.message });
+  }
+});
+
+router.put('/users/:id', authorize('admin'), (req, res) => {
+  const bcrypt = require('bcryptjs');
+  const { name, username, password, role, class_id, email } = req.body;
+  if (!name || !username || !role) return res.status(400).json({ error: 'Name, username and role required' });
+  if (role === 'host' && req.user.role !== 'host') return res.status(403).json({ error: 'Only Host can assign Host role' });
+  try {
+    if (password && password.trim()) {
+      const hash = bcrypt.hashSync(password.trim(), 10);
+      db.prepare('UPDATE users SET name=?, username=?, password=?, role=?, class_id=?, email=? WHERE id=?')
+        .run(name, username, hash, role, class_id || null, email || null, req.params.id);
+    } else {
+      db.prepare('UPDATE users SET name=?, username=?, role=?, class_id=?, email=? WHERE id=?')
+        .run(name, username, role, class_id || null, email || null, req.params.id);
+    }
+    res.json({ message: 'User updated successfully' });
   } catch (e) {
     if (e.message.includes('UNIQUE')) return res.status(400).json({ error: 'Username already exists' });
     res.status(500).json({ error: e.message });

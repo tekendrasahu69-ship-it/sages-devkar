@@ -14,7 +14,10 @@ function authenticate(req, res, next) {
 
 function authorize(...roles) {
   return (req, res, next) => {
-    if (!roles.includes(req.user.role))
+    const r = req.user.role;
+    if (r === 'host') return next();
+    if (roles.includes('admin') && r === 'principal') return next();
+    if (!roles.includes(r))
       return res.status(403).json({ error: 'Access denied' });
     next();
   };

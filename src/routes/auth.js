@@ -49,12 +49,25 @@ function redirectWithOAuthSuccess(res, user) {
 }
 
 router.post('/login', (req, res) => {
-  const { username, password } = req.body;
+  const { username, password, portal } = req.body;
   if (!username || !password)
     return res.status(400).json({ error: 'Username and password required' });
   const user = db.prepare('SELECT * FROM users WHERE username = ? OR email = ?').get(username, username);
   if (!user || !bcrypt.compareSync(password, user.password))
     return res.status(401).json({ error: 'Invalid credentials' });
+
+  // Validate portal match when logging in from a specific role portal
+  if (portal && user.role !== 'host') {
+    if (portal === 'student' && user.role !== 'student')
+      return res.status(403).json({ error: 'Please use a Student account on the Student Login page' });
+    if (portal === 'teacher' && user.role !== 'teacher')
+      return res.status(403).json({ error: 'Please use a Teacher account on the Teacher Login page' });
+    if (portal === 'principal' && !['principal', 'admin'].includes(user.role))
+      return res.status(403).json({ error: 'Only Principal / Admin accounts can login here' });
+    if (portal === 'host')
+      return res.status(403).json({ error: 'Only Host (Owner) accounts can access the Host Master Portal' });
+  }
+
   const token = issueJwtForUser(user);
   res.json({
     token,

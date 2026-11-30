@@ -44,7 +44,13 @@ router.get('/:id/results', (req, res) => {
   res.json({ exam, students });
 });
 
-router.post('/:id/results', authorize('admin', 'teacher'), (req, res) => {
+// Teachers & Host enter marks; Principal is view-only
+router.post('/:id/results', (req, res, next) => {
+  if (!['teacher', 'host'].includes(req.user.role)) {
+    return res.status(403).json({ error: 'Only Teachers or Host can enter marks (Principal has view-only access)' });
+  }
+  next();
+}, (req, res) => {
   const exam = db.prepare('SELECT * FROM exams WHERE id = ?').get(req.params.id);
   if (!exam) return res.status(404).json({ error: 'Exam not found' });
   const { records } = req.body;
