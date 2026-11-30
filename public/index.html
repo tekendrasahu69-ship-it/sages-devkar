@@ -806,23 +806,23 @@ textarea.form-input { resize: vertical; min-height: 80px; }
       <button class="btn-login" onclick="login()">
         <i class="fas fa-sign-in-alt" style="margin-right:8px"></i> Sign In
       </button>
-      <div style="margin-top:14px">
+      <div id="socialLoginBox" style="margin-top:14px;display:none">
         <div style="display:flex;align-items:center;gap:10px;margin:10px 0">
           <div style="flex:1;height:1px;background:var(--border)"></div>
           <span style="font-size:0.74rem;color:var(--text-light);font-weight:500">Or sign in with</span>
           <div style="flex:1;height:1px;background:var(--border)"></div>
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-          <button type="button" class="btn btn-sm btn-outline" onclick="socialLogin('google')" style="justify-content:center;font-size:0.78rem;border-color:#dadce0;color:#3c4043">
+          <button type="button" id="btnOAuth_google" class="btn btn-sm btn-outline" onclick="socialLogin('google')" style="display:none;justify-content:center;font-size:0.78rem;border-color:#dadce0;color:#3c4043">
             <i class="fab fa-google" style="color:#DB4437"></i> Google
           </button>
-          <button type="button" class="btn btn-sm btn-outline" onclick="socialLogin('github')" style="justify-content:center;font-size:0.78rem;border-color:#24292e;color:#24292e">
+          <button type="button" id="btnOAuth_github" class="btn btn-sm btn-outline" onclick="socialLogin('github')" style="display:none;justify-content:center;font-size:0.78rem;border-color:#24292e;color:#24292e">
             <i class="fab fa-github"></i> GitHub
           </button>
-          <button type="button" class="btn btn-sm btn-outline" onclick="socialLogin('facebook')" style="justify-content:center;font-size:0.78rem;border-color:#1877F2;color:#1877F2">
+          <button type="button" id="btnOAuth_facebook" class="btn btn-sm btn-outline" onclick="socialLogin('facebook')" style="display:none;justify-content:center;font-size:0.78rem;border-color:#1877F2;color:#1877F2">
             <i class="fab fa-facebook"></i> Facebook
           </button>
-          <button type="button" class="btn btn-sm btn-outline" onclick="socialLogin('instagram')" style="justify-content:center;font-size:0.78rem;border-color:#E1306C;color:#E1306C">
+          <button type="button" id="btnOAuth_instagram" class="btn btn-sm btn-outline" onclick="socialLogin('instagram')" style="display:none;justify-content:center;font-size:0.78rem;border-color:#E1306C;color:#E1306C">
             <i class="fab fa-instagram"></i> Instagram
           </button>
         </div>
@@ -1724,6 +1724,7 @@ function logout() {
   localStorage.removeItem('sages_user');
   document.getElementById('app').style.display = 'none';
   document.getElementById('loginScreen').style.display = 'flex';
+  loadOAuthButtons();
   toast('Logged out successfully', 'info');
 }
 
@@ -3812,6 +3813,7 @@ async function saveOAuthSettings() {
   };
   await api('PUT', '/api/settings/oauth', body);
   toast('Social OAuth settings saved!');
+  loadOAuthButtons();
 }
 
 function renderUsersTable() {
@@ -4035,8 +4037,25 @@ function escHtml(str) {
 // ============================================================
 //  INIT
 // ============================================================
+async function loadOAuthButtons() {
+  try {
+    const res = await fetch(API + '/api/auth/oauth/status');
+    if (!res.ok) return;
+    const status = await res.json();
+    let anyActive = false;
+    ['google', 'github', 'facebook', 'instagram'].forEach(p => {
+      const btn = document.getElementById('btnOAuth_' + p);
+      if (btn) btn.style.display = status[p] ? 'inline-flex' : 'none';
+      if (status[p]) anyActive = true;
+    });
+    const box = document.getElementById('socialLoginBox');
+    if (box) box.style.display = anyActive ? 'block' : 'none';
+  } catch (e) {}
+}
+
 async function init() {
   updateDateTime();
+  loadOAuthButtons();
   // Handle OAuth callback redirect (?oauth_token=...&oauth_user=...)
   const qs = new URLSearchParams(window.location.search);
   const oauthToken = qs.get('oauth_token');
