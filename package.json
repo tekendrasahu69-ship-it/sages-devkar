@@ -1,0 +1,25 @@
+{
+  "name": "sages-devkar",
+  "version": "1.0.0",
+  "description": "School Management System - PM SHRI SAGES Devkar",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "nodemon src/server.js"
+  },
+  "keywords": [
+    "school",
+    "management",
+    "sages",
+    "devkar"
+  ],
+  "license": "ISC",
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "better-sqlite3": "^13.2.0",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "jsonwebtoken": "^9.0.3"
+  }
+}
