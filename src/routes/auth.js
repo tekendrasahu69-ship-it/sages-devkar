@@ -102,12 +102,29 @@ router.post('/reset-password', (req, res) => {
   res.json({ message: 'Password reset successfully! You can now login.' });
 });
 
+function getOAuthCreds(provider) {
+  const envMap = {
+    google: { id: process.env.GOOGLE_CLIENT_ID, secret: process.env.GOOGLE_CLIENT_SECRET },
+    apple: { id: process.env.APPLE_CLIENT_ID, secret: process.env.APPLE_PRIVATE_KEY || '' },
+    facebook: { id: process.env.FACEBOOK_APP_ID, secret: process.env.FACEBOOK_APP_SECRET },
+    instagram: { id: process.env.INSTAGRAM_CLIENT_ID, secret: process.env.INSTAGRAM_CLIENT_SECRET }
+  };
+  const e = envMap[provider] || {};
+  if (e.id) return { clientId: e.id, clientSecret: e.secret || '' };
+  const row = db.prepare('SELECT client_id, client_secret FROM oauth_configs WHERE provider = ?').get(provider);
+  return { clientId: row?.client_id || '', clientSecret: row?.client_secret || '' };
+}
+
 router.get('/oauth/status', (req, res) => {
+  const g = getOAuthCreds('google');
+  const a = getOAuthCreds('apple');
+  const f = getOAuthCreds('facebook');
+  const i = getOAuthCreds('instagram');
   res.json({
-    google: Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET),
-    apple: Boolean(process.env.APPLE_CLIENT_ID),
-    facebook: Boolean(process.env.FACEBOOK_APP_ID && process.env.FACEBOOK_APP_SECRET),
-    instagram: Boolean(process.env.INSTAGRAM_CLIENT_ID && process.env.INSTAGRAM_CLIENT_SECRET)
+    google: Boolean(g.clientId && g.clientSecret),
+    apple: Boolean(a.clientId),
+    facebook: Boolean(f.clientId && f.clientSecret),
+    instagram: Boolean(i.clientId && i.clientSecret)
   });
 });
 
@@ -115,25 +132,22 @@ router.get('/oauth/:provider', (req, res) => {
   const provider = req.params.provider.toLowerCase();
   const baseUrl = getBaseUrl(req);
   const redirectUri = `${baseUrl}/api/auth/oauth/${provider}/callback`;
+  const creds = getOAuthCreds(provider);
 
   const configs = {
     google: {
-      clientId: process.env.GOOGLE_CLIENT_ID,
       envKey: 'GOOGLE_CLIENT_ID & GOOGLE_CLIENT_SECRET',
       url: (id) => `https://accounts.google.com/o/oauth2/v2/auth?client_id=${encodeURIComponent(id)}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=code&scope=openid%20email%20profile&access_type=offline`
     },
     apple: {
-      clientId: process.env.APPLE_CLIENT_ID,
       envKey: 'APPLE_CLIENT_ID',
       url: (id) => `https://appleid.apple.com/auth/authorize?client_id=${encodeURIComponent(id)}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=code%20id_token&response_mode=form_post&scope=name%20email`
     },
     facebook: {
-      clientId: process.env.FACEBOOK_APP_ID,
       envKey: 'FACEBOOK_APP_ID & FACEBOOK_APP_SECRET',
       url: (id) => `https://www.facebook.com/v19.0/dialog/oauth?client_id=${encodeURIComponent(id)}&redirect_uri=${encodeURIComponent(redirectUri)}&scope=email,public_profile`
     },
     instagram: {
-      clientId: process.env.INSTAGRAM_CLIENT_ID,
       envKey: 'INSTAGRAM_CLIENT_ID & INSTAGRAM_CLIENT_SECRET',
       url: (id) => `https://api.instagram.com/oauth/authorize?client_id=${encodeURIComponent(id)}&redirect_uri=${encodeURIComponent(redirectUri)}&scope=user_profile&response_type=code`
     }
@@ -141,16 +155,16 @@ router.get('/oauth/:provider', (req, res) => {
 
   const cfg = configs[provider];
   if (!cfg) return res.status(404).json({ error: 'Unknown OAuth provider' });
-  if (!cfg.clientId) {
+  if (!creds.clientId) {
     return res.status(501).json({
       configured: false,
       provider,
       envKey: cfg.envKey,
       redirectUri,
-      error: `${provider.toUpperCase()} OAuth is not configured on the server. Add ${cfg.envKey} to environment variables.`
+      error: `${provider.toUpperCase()} OAuth is not configured yet.`
     });
   }
-  res.json({ configured: true, authUrl: cfg.url(cfg.clientId) });
+  res.json({ configured: true, authUrl: cfg.url(creds.clientId) });
 });
 
 // Google OAuth Callback
@@ -158,13 +172,14 @@ router.get('/oauth/google/callback', async (req, res) => {
   try {
     const { code, error } = req.query;
     if (error || !code) return res.redirect('/?oauth_error=' + encodeURIComponent(error || 'Missing code'));
+    const creds = getOAuthCreds('google');
     const redirectUri = `${getBaseUrl(req)}/api/auth/oauth/google/callback`;
     const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: new URLSearchParams({
-        code, client_id: process.env.GOOGLE_CLIENT_ID,
-        client_secret: process.env.GOOGLE_CLIENT_SECRET,
+        code, client_id: creds.clientId,
+        client_secret: creds.clientSecret,
         redirect_uri: redirectUri, grant_type: 'authorization_code'
       })
     });
@@ -186,8 +201,9 @@ router.get('/oauth/facebook/callback', async (req, res) => {
   try {
     const { code, error } = req.query;
     if (error || !code) return res.redirect('/?oauth_error=' + encodeURIComponent(error || 'Missing code'));
+    const creds = getOAuthCreds('facebook');
     const redirectUri = `${getBaseUrl(req)}/api/auth/oauth/facebook/callback`;
-    const tokenRes = await fetch(`https://graph.facebook.com/v19.0/oauth/access_token?client_id=${encodeURIComponent(process.env.FACEBOOK_APP_ID)}&redirect_uri=${encodeURIComponent(redirectUri)}&client_secret=${encodeURIComponent(process.env.FACEBOOK_APP_SECRET)}&code=${encodeURIComponent(code)}`);
+    const tokenRes = await fetch(`https://graph.facebook.com/v19.0/oauth/access_token?client_id=${encodeURIComponent(creds.clientId)}&redirect_uri=${encodeURIComponent(redirectUri)}&client_secret=${encodeURIComponent(creds.clientSecret)}&code=${encodeURIComponent(code)}`);
     const tokenData = await tokenRes.json();
     if (!tokenData.access_token) throw new Error(tokenData.error?.message || 'Facebook token exchange failed');
     const profileRes = await fetch(`https://graph.facebook.com/me?fields=id,name,email&access_token=${encodeURIComponent(tokenData.access_token)}`);
@@ -204,13 +220,14 @@ router.get('/oauth/instagram/callback', async (req, res) => {
   try {
     const { code, error } = req.query;
     if (error || !code) return res.redirect('/?oauth_error=' + encodeURIComponent(error || 'Missing code'));
+    const creds = getOAuthCreds('instagram');
     const redirectUri = `${getBaseUrl(req)}/api/auth/oauth/instagram/callback`;
     const tokenRes = await fetch('https://api.instagram.com/oauth/access_token', {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: new URLSearchParams({
-        client_id: process.env.INSTAGRAM_CLIENT_ID,
-        client_secret: process.env.INSTAGRAM_CLIENT_SECRET,
+        client_id: creds.clientId,
+        client_secret: creds.clientSecret,
         grant_type: 'authorization_code',
         redirect_uri: redirectUri,
         code

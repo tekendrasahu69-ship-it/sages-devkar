@@ -304,6 +304,12 @@ function initDB() {
       reply TEXT,
       created_at TEXT DEFAULT (datetime('now'))
     );
+
+    CREATE TABLE IF NOT EXISTS oauth_configs (
+      provider TEXT PRIMARY KEY,
+      client_id TEXT DEFAULT '',
+      client_secret TEXT DEFAULT ''
+    );
   `);
 
   // Safe migrations for existing databases

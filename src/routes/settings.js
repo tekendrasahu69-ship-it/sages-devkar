@@ -38,4 +38,26 @@ router.delete('/users/:id', authorize('admin'), (req, res) => {
   res.json({ message: 'User deleted' });
 });
 
+router.get('/oauth', authorize('admin'), (req, res) => {
+  const rows = db.prepare('SELECT provider, client_id, CASE WHEN client_secret != "" THEN 1 ELSE 0 END as has_secret FROM oauth_configs').all();
+  const map = {};
+  rows.forEach(r => { map[r.provider] = { client_id: r.client_id, has_secret: Boolean(r.has_secret) }; });
+  res.json(map);
+});
+
+router.put('/oauth', authorize('admin'), (req, res) => {
+  const providers = ['google', 'apple', 'facebook', 'instagram'];
+  const upsert = db.prepare(`
+    INSERT INTO oauth_configs (provider, client_id, client_secret) VALUES (?, ?, ?)
+    ON CONFLICT(provider) DO UPDATE SET
+      client_id = excluded.client_id,
+      client_secret = CASE WHEN excluded.client_secret != '' THEN excluded.client_secret ELSE oauth_configs.client_secret END
+  `);
+  providers.forEach(p => {
+    const cfg = req.body[p];
+    if (cfg) upsert.run(p, (cfg.client_id || '').trim(), (cfg.client_secret || '').trim());
+  });
+  res.json({ message: 'Social OAuth credentials saved!' });
+});
+
 module.exports = router;
