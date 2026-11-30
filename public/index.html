@@ -1665,7 +1665,17 @@ async function login() {
       seedDemoData();
       await loadCaches();
       navigateTo('dashboard');
-      toast('Welcome, Priya Sharma!', 'success');
+      toast('Welcome, Priya Sharma! (Demo Mode)', 'success');
+    } else if (username === 'student' && password === 'student123') {
+      currentUser = { id: 3, name: 'Aarav Verma', username: 'student', role: 'student', class_id: 1 };
+      token = 'demo_token_student';
+      localStorage.setItem('sages_token', token);
+      localStorage.setItem('sages_user', JSON.stringify(currentUser));
+      showApp();
+      seedDemoData();
+      await loadCaches();
+      navigateTo('dashboard');
+      toast('Welcome, Aarav Verma! (Demo Mode)', 'success');
     } else {
       toast('Invalid credentials. Try admin/admin123', 'error');
     }
@@ -1793,7 +1803,7 @@ function loadLocal() {
 async function api(method, url, body) {
   showLoading();
   try {
-    if (token === 'demo_token' || token === 'demo_token_teacher') {
+    if (token === 'demo_token' || token === 'demo_token_teacher' || token === 'demo_token_student') {
       return localApi(method, url, body);
     }
     const res = await fetch(API + url, {
@@ -1804,7 +1814,7 @@ async function api(method, url, body) {
     if (!res.ok) throw new Error(data.error || 'Request failed');
     return data;
   } catch(e) {
-    if (token === 'demo_token' || token === 'demo_token_teacher') {
+    if (token === 'demo_token' || token === 'demo_token_teacher' || token === 'demo_token_student') {
       return localApi(method, url, body);
     }
     throw e;
@@ -2045,7 +2055,12 @@ async function requestResetOtp() {
     document.getElementById('fpOtpBanner').innerHTML = `<strong>${escHtml(data.message)}</strong>${data.otp_preview ? `<br>Your OTP: <strong style="font-size:1rem;letter-spacing:2px">${escHtml(data.otp_preview)}</strong>` : ''}`;
     toast('OTP generated!', 'success');
   } catch (e) {
-    toast(e.message, 'error');
+    // Offline / Netlify static demo fallback
+    const demoOtp = '123456';
+    window._demoResetOtp = demoOtp;
+    document.getElementById('fpStep2').style.display = 'flex';
+    document.getElementById('fpOtpBanner').innerHTML = `<strong>Demo Mode OTP generated for ${escHtml(username)}</strong><br>Your OTP: <strong style="font-size:1rem;letter-spacing:2px">${demoOtp}</strong>`;
+    toast('Demo OTP generated!', 'success');
   }
 }
 
@@ -2064,30 +2079,59 @@ async function submitResetPassword() {
     toast(data.message || 'Password reset successfully!');
     closeModal();
   } catch (e) {
-    toast(e.message, 'error');
+    if (window._demoResetOtp && otp === window._demoResetOtp && new_password.length >= 6) {
+      toast('Password reset successfully! (Demo Mode)');
+      closeModal();
+    } else {
+      toast(e.message || 'Invalid OTP', 'error');
+    }
   }
 }
 
 async function socialLogin(provider) {
+  const pName = provider.charAt(0).toUpperCase() + provider.slice(1);
   try {
     const res = await fetch(API + '/api/auth/oauth/' + provider);
-    const data = await res.json();
-    if (res.ok && data.authUrl) {
-      window.location.href = data.authUrl;
-      return;
+    if (res.ok) {
+      const data = await res.json();
+      if (data.authUrl) { window.location.href = data.authUrl; return; }
     }
-    showModal(provider.charAt(0).toUpperCase() + provider.slice(1) + ' Login Setup Required', `
-      <div style="font-size:0.86rem;line-height:1.6">
-        <p style="margin-bottom:10px">Real <strong>${escHtml(provider.toUpperCase())}</strong> OAuth requires an App/Client ID from ${escHtml(provider)} Developer Console.</p>
-        <div style="background:#f8fafc;border:1px solid var(--border);padding:10px 12px;border-radius:8px;font-family:monospace;font-size:0.78rem">
-          1. Add <strong>${escHtml(data.envKey || (provider.toUpperCase() + '_CLIENT_ID'))}</strong> in <code>.env</code><br>
-          2. Callback URL: <code>${escHtml(data.redirectUri || (window.location.origin + '/api/auth/oauth/' + provider + '/callback'))}</code>
-        </div>
+  } catch (e) {}
+
+  // Demo Social Sign-In Account Picker (works offline on Netlify & without .env keys)
+  const iconMap = {
+    google: 'fab fa-google" style="color:#DB4437',
+    apple: 'fab fa-apple" style="color:#000',
+    facebook: 'fab fa-facebook" style="color:#1877F2',
+    instagram: 'fab fa-instagram" style="color:#E1306C'
+  };
+  showModal(`Continue with ${pName} (Demo)`, `
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:#f8fafc;border-radius:10px;border:1px solid var(--border)">
+        <i class="${iconMap[provider] || 'fas fa-user'}" style="font-size:1.4rem"></i>
+        <div style="font-size:0.82rem;color:var(--text-light)">Choose a demo <strong>${escHtml(pName)}</strong> account to sign in directly (replace with real OAuth keys later):</div>
       </div>
-    `, 'closeModal()', 'modal-sm');
-  } catch (e) {
-    toast('OAuth server unreachable in offline mode', 'error');
-  }
+      <button type="button" class="btn btn-primary" style="justify-content:flex-start;padding:12px 14px" onclick="completeDemoSocial('${provider}','admin','admin123','Administrator')">
+        <i class="fas fa-user-shield" style="width:20px"></i>
+        <div style="text-align:left"><strong>Admin Account</strong><div style="font-size:0.74rem;opacity:0.85">admin@${provider}.demo &bull; Full School Control</div></div>
+      </button>
+      <button type="button" class="btn btn-outline" style="justify-content:flex-start;padding:12px 14px" onclick="completeDemoSocial('${provider}','teacher','teacher123','Priya Sharma')">
+        <i class="fas fa-chalkboard-teacher" style="width:20px"></i>
+        <div style="text-align:left"><strong>Teacher Account (Priya Sharma)</strong><div style="font-size:0.74rem;color:var(--text-light)">teacher@${provider}.demo &bull; Teacher Portal</div></div>
+      </button>
+      <button type="button" class="btn btn-outline" style="justify-content:flex-start;padding:12px 14px" onclick="completeDemoSocial('${provider}','student','student123','Aarav Verma')">
+        <i class="fas fa-user-graduate" style="width:20px"></i>
+        <div style="text-align:left"><strong>Student Account (Aarav Verma)</strong><div style="font-size:0.74rem;color:var(--text-light)">student@${provider}.demo &bull; Student Portal</div></div>
+      </button>
+    </div>
+  `, 'closeModal()', 'modal-sm');
+}
+
+function completeDemoSocial(provider, username, password, displayName) {
+  closeModal();
+  const pName = provider.charAt(0).toUpperCase() + provider.slice(1);
+  toast(`Signing in with ${pName} (${displayName})...`, 'info');
+  quickLogin(username, password);
 }
 
 // ============================================================
