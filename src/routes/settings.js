@@ -39,7 +39,7 @@ router.delete('/users/:id', authorize('admin'), (req, res) => {
 });
 
 router.get('/oauth', authorize('admin'), (req, res) => {
-  const rows = db.prepare('SELECT provider, client_id, CASE WHEN client_secret != "" THEN 1 ELSE 0 END as has_secret FROM oauth_configs').all();
+  const rows = db.prepare(`SELECT provider, client_id, CASE WHEN client_secret != '' THEN 1 ELSE 0 END as has_secret FROM oauth_configs`).all();
   const map = {};
   rows.forEach(r => { map[r.provider] = { client_id: r.client_id, has_secret: Boolean(r.has_secret) }; });
   res.json(map);
