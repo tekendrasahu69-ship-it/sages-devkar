@@ -2092,46 +2092,23 @@ async function socialLogin(provider) {
   const pName = provider.charAt(0).toUpperCase() + provider.slice(1);
   try {
     const res = await fetch(API + '/api/auth/oauth/' + provider);
-    if (res.ok) {
-      const data = await res.json();
-      if (data.authUrl) { window.location.href = data.authUrl; return; }
+    const data = await res.json();
+    if (res.ok && data.authUrl) {
+      window.location.href = data.authUrl;
+      return;
     }
-  } catch (e) {}
-
-  // Demo Social Sign-In Account Picker (works offline on Netlify & without .env keys)
-  const iconMap = {
-    google: 'fab fa-google" style="color:#DB4437',
-    apple: 'fab fa-apple" style="color:#000',
-    facebook: 'fab fa-facebook" style="color:#1877F2',
-    instagram: 'fab fa-instagram" style="color:#E1306C'
-  };
-  showModal(`Continue with ${pName} (Demo)`, `
-    <div style="display:flex;flex-direction:column;gap:12px">
-      <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:#f8fafc;border-radius:10px;border:1px solid var(--border)">
-        <i class="${iconMap[provider] || 'fas fa-user'}" style="font-size:1.4rem"></i>
-        <div style="font-size:0.82rem;color:var(--text-light)">Choose a demo <strong>${escHtml(pName)}</strong> account to sign in directly (replace with real OAuth keys later):</div>
+    showModal(`${pName} OAuth Configuration Required`, `
+      <div style="font-size:0.86rem;line-height:1.6">
+        <p style="margin-bottom:10px">Real <strong>${escHtml(pName)}</strong> sign-in requires OAuth Client credentials on the server.</p>
+        <div style="background:#f8fafc;border:1px solid var(--border);padding:10px 12px;border-radius:8px;font-family:monospace;font-size:0.78rem">
+          1. Set <strong>${escHtml(data.envKey || (provider.toUpperCase() + '_CLIENT_ID'))}</strong> in Render / Railway / <code>.env</code><br>
+          2. Add Callback URL: <code>${escHtml(data.redirectUri || (window.location.origin + '/api/auth/oauth/' + provider + '/callback'))}</code>
+        </div>
       </div>
-      <button type="button" class="btn btn-primary" style="justify-content:flex-start;padding:12px 14px" onclick="completeDemoSocial('${provider}','admin','admin123','Administrator')">
-        <i class="fas fa-user-shield" style="width:20px"></i>
-        <div style="text-align:left"><strong>Admin Account</strong><div style="font-size:0.74rem;opacity:0.85">admin@${provider}.demo &bull; Full School Control</div></div>
-      </button>
-      <button type="button" class="btn btn-outline" style="justify-content:flex-start;padding:12px 14px" onclick="completeDemoSocial('${provider}','teacher','teacher123','Priya Sharma')">
-        <i class="fas fa-chalkboard-teacher" style="width:20px"></i>
-        <div style="text-align:left"><strong>Teacher Account (Priya Sharma)</strong><div style="font-size:0.74rem;color:var(--text-light)">teacher@${provider}.demo &bull; Teacher Portal</div></div>
-      </button>
-      <button type="button" class="btn btn-outline" style="justify-content:flex-start;padding:12px 14px" onclick="completeDemoSocial('${provider}','student','student123','Aarav Verma')">
-        <i class="fas fa-user-graduate" style="width:20px"></i>
-        <div style="text-align:left"><strong>Student Account (Aarav Verma)</strong><div style="font-size:0.74rem;color:var(--text-light)">student@${provider}.demo &bull; Student Portal</div></div>
-      </button>
-    </div>
-  `, 'closeModal()', 'modal-sm');
-}
-
-function completeDemoSocial(provider, username, password, displayName) {
-  closeModal();
-  const pName = provider.charAt(0).toUpperCase() + provider.slice(1);
-  toast(`Signing in with ${pName} (${displayName})...`, 'info');
-  quickLogin(username, password);
+    `, 'closeModal()', 'modal-sm');
+  } catch (e) {
+    toast('Connect the backend server (Render/Railway) to use OAuth login', 'error');
+  }
 }
 
 // ============================================================
@@ -4000,6 +3977,25 @@ function escHtml(str) {
 // ============================================================
 async function init() {
   updateDateTime();
+  // Handle OAuth callback redirect (?oauth_token=...&oauth_user=...)
+  const qs = new URLSearchParams(window.location.search);
+  const oauthToken = qs.get('oauth_token');
+  const oauthUser = qs.get('oauth_user');
+  const oauthErr = qs.get('oauth_error');
+  if (oauthErr) {
+    toast('OAuth Error: ' + oauthErr, 'error');
+    window.history.replaceState({}, '', window.location.pathname);
+  } else if (oauthToken && oauthUser) {
+    try {
+      token = oauthToken;
+      currentUser = JSON.parse(atob(oauthUser.replace(/-/g, '+').replace(/_/g, '/')));
+      localStorage.setItem('sages_token', token);
+      localStorage.setItem('sages_user', JSON.stringify(currentUser));
+      window.history.replaceState({}, '', window.location.pathname);
+      toast('Signed in as ' + currentUser.name, 'success');
+    } catch (e) {}
+  }
+
   if (token && currentUser) {
     loadLocal();
     if (!localStorage.getItem('sages_seeded')) seedDemoData();

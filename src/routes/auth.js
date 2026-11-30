@@ -2,24 +2,60 @@ const router = require('express').Router();
 const db = require('../db/database');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
+const crypto = require('crypto');
 const JWT_SECRET = process.env.JWT_SECRET || 'sages_secret';
 const { authenticate } = require('../middleware/auth');
 
 // In-memory OTP store for Forgot Password (15 min TTL)
 const resetOtps = new Map();
 
-router.post('/login', (req, res) => {
-  const { username, password } = req.body;
-  if (!username || !password)
-    return res.status(400).json({ error: 'Username and password required' });
-  const user = db.prepare('SELECT * FROM users WHERE username = ?').get(username);
-  if (!user || !bcrypt.compareSync(password, user.password))
-    return res.status(401).json({ error: 'Invalid credentials' });
-  const token = jwt.sign(
+function issueJwtForUser(user) {
+  return jwt.sign(
     { id: user.id, name: user.name, role: user.role, linked_id: user.linked_id || null, class_id: user.class_id || null },
     JWT_SECRET,
     { expiresIn: '24h' }
   );
+}
+
+function findOrCreateOAuthUser(provider, profile) {
+  const email = profile.email || null;
+  const fallbackUsername = `${provider}_${profile.id}`.toLowerCase().replace(/[^a-z0-9_]/g, '');
+  let user = email
+    ? db.prepare('SELECT * FROM users WHERE email = ? OR username = ?').get(email, email)
+    : db.prepare('SELECT * FROM users WHERE username = ?').get(fallbackUsername);
+
+  if (!user) {
+    const randomPassHash = bcrypt.hashSync(crypto.randomBytes(16).toString('hex'), 10);
+    const r = db.prepare('INSERT INTO users (name, username, email, password, role) VALUES (?, ?, ?, ?, ?)')
+      .run(profile.name || fallbackUsername, email || fallbackUsername, email, randomPassHash, 'student');
+    user = db.prepare('SELECT * FROM users WHERE id = ?').get(r.lastInsertRowid);
+  }
+  return user;
+}
+
+function getBaseUrl(req) {
+  const proto = req.headers['x-forwarded-proto'] || req.protocol;
+  return `${proto}://${req.get('host')}`;
+}
+
+function redirectWithOAuthSuccess(res, user) {
+  const token = issueJwtForUser(user);
+  const safeUser = {
+    id: user.id, name: user.name, role: user.role, username: user.username,
+    linked_id: user.linked_id || null, class_id: user.class_id || null
+  };
+  const encodedUser = Buffer.from(JSON.stringify(safeUser)).toString('base64url');
+  res.redirect(`/?oauth_token=${encodeURIComponent(token)}&oauth_user=${encodeURIComponent(encodedUser)}`);
+}
+
+router.post('/login', (req, res) => {
+  const { username, password } = req.body;
+  if (!username || !password)
+    return res.status(400).json({ error: 'Username and password required' });
+  const user = db.prepare('SELECT * FROM users WHERE username = ? OR email = ?').get(username, username);
+  if (!user || !bcrypt.compareSync(password, user.password))
+    return res.status(401).json({ error: 'Invalid credentials' });
+  const token = issueJwtForUser(user);
   res.json({
     token,
     user: {
@@ -36,14 +72,14 @@ router.post('/login', (req, res) => {
 router.post('/forgot-password', (req, res) => {
   const { username } = req.body;
   if (!username) return res.status(400).json({ error: 'Username is required' });
-  const user = db.prepare('SELECT id, username, name FROM users WHERE username = ?').get(username);
+  const user = db.prepare('SELECT id, username, name FROM users WHERE username = ? OR email = ?').get(username, username);
   if (!user) return res.status(404).json({ error: 'No account found with this username' });
 
   const otp = String(Math.floor(100000 + Math.random() * 900000));
-  resetOtps.set(username, { otp, expires: Date.now() + 15 * 60 * 1000 });
+  resetOtps.set(user.username, { otp, expires: Date.now() + 15 * 60 * 1000 });
   res.json({
     message: `Verification OTP generated for ${user.name}. (Valid for 15 minutes)`,
-    otp_preview: otp // Shown when SMTP email is not configured
+    otp_preview: otp
   });
 });
 
@@ -54,49 +90,51 @@ router.post('/reset-password', (req, res) => {
   if (new_password.length < 6)
     return res.status(400).json({ error: 'Password must be at least 6 characters' });
 
-  const entry = resetOtps.get(username);
+  const user = db.prepare('SELECT id, username FROM users WHERE username = ? OR email = ?').get(username, username);
+  const key = user ? user.username : username;
+  const entry = resetOtps.get(key);
   if (!entry || entry.otp !== String(otp).trim() || Date.now() > entry.expires)
     return res.status(400).json({ error: 'Invalid or expired OTP' });
 
   const hash = bcrypt.hashSync(new_password, 10);
-  db.prepare('UPDATE users SET password = ? WHERE username = ?').run(hash, username);
-  resetOtps.delete(username);
+  db.prepare('UPDATE users SET password = ? WHERE username = ?').run(hash, key);
+  resetOtps.delete(key);
   res.json({ message: 'Password reset successfully! You can now login.' });
 });
 
 router.get('/oauth/status', (req, res) => {
   res.json({
-    google: Boolean(process.env.GOOGLE_CLIENT_ID),
+    google: Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET),
     apple: Boolean(process.env.APPLE_CLIENT_ID),
-    facebook: Boolean(process.env.FACEBOOK_APP_ID),
-    instagram: Boolean(process.env.INSTAGRAM_CLIENT_ID)
+    facebook: Boolean(process.env.FACEBOOK_APP_ID && process.env.FACEBOOK_APP_SECRET),
+    instagram: Boolean(process.env.INSTAGRAM_CLIENT_ID && process.env.INSTAGRAM_CLIENT_SECRET)
   });
 });
 
 router.get('/oauth/:provider', (req, res) => {
   const provider = req.params.provider.toLowerCase();
-  const baseUrl = `${req.protocol}://${req.get('host')}`;
+  const baseUrl = getBaseUrl(req);
   const redirectUri = `${baseUrl}/api/auth/oauth/${provider}/callback`;
 
   const configs = {
     google: {
       clientId: process.env.GOOGLE_CLIENT_ID,
-      envKey: 'GOOGLE_CLIENT_ID',
-      url: (id) => `https://accounts.google.com/o/oauth2/v2/auth?client_id=${encodeURIComponent(id)}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=code&scope=openid%20email%20profile`
+      envKey: 'GOOGLE_CLIENT_ID & GOOGLE_CLIENT_SECRET',
+      url: (id) => `https://accounts.google.com/o/oauth2/v2/auth?client_id=${encodeURIComponent(id)}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=code&scope=openid%20email%20profile&access_type=offline`
     },
     apple: {
       clientId: process.env.APPLE_CLIENT_ID,
       envKey: 'APPLE_CLIENT_ID',
-      url: (id) => `https://appleid.apple.com/auth/authorize?client_id=${encodeURIComponent(id)}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=code&scope=name%20email`
+      url: (id) => `https://appleid.apple.com/auth/authorize?client_id=${encodeURIComponent(id)}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=code%20id_token&response_mode=form_post&scope=name%20email`
     },
     facebook: {
       clientId: process.env.FACEBOOK_APP_ID,
-      envKey: 'FACEBOOK_APP_ID',
+      envKey: 'FACEBOOK_APP_ID & FACEBOOK_APP_SECRET',
       url: (id) => `https://www.facebook.com/v19.0/dialog/oauth?client_id=${encodeURIComponent(id)}&redirect_uri=${encodeURIComponent(redirectUri)}&scope=email,public_profile`
     },
     instagram: {
       clientId: process.env.INSTAGRAM_CLIENT_ID,
-      envKey: 'INSTAGRAM_CLIENT_ID',
+      envKey: 'INSTAGRAM_CLIENT_ID & INSTAGRAM_CLIENT_SECRET',
       url: (id) => `https://api.instagram.com/oauth/authorize?client_id=${encodeURIComponent(id)}&redirect_uri=${encodeURIComponent(redirectUri)}&scope=user_profile&response_type=code`
     }
   };
@@ -109,10 +147,104 @@ router.get('/oauth/:provider', (req, res) => {
       provider,
       envKey: cfg.envKey,
       redirectUri,
-      error: `${provider.toUpperCase()} OAuth is not configured yet. Add ${cfg.envKey} to .env and register redirect URI: ${redirectUri}`
+      error: `${provider.toUpperCase()} OAuth is not configured on the server. Add ${cfg.envKey} to environment variables.`
     });
   }
   res.json({ configured: true, authUrl: cfg.url(cfg.clientId) });
+});
+
+// Google OAuth Callback
+router.get('/oauth/google/callback', async (req, res) => {
+  try {
+    const { code, error } = req.query;
+    if (error || !code) return res.redirect('/?oauth_error=' + encodeURIComponent(error || 'Missing code'));
+    const redirectUri = `${getBaseUrl(req)}/api/auth/oauth/google/callback`;
+    const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        code, client_id: process.env.GOOGLE_CLIENT_ID,
+        client_secret: process.env.GOOGLE_CLIENT_SECRET,
+        redirect_uri: redirectUri, grant_type: 'authorization_code'
+      })
+    });
+    const tokenData = await tokenRes.json();
+    if (!tokenData.access_token) throw new Error(tokenData.error_description || 'Google token exchange failed');
+    const profileRes = await fetch('https://www.googleapis.com/oauth2/v2/userinfo', {
+      headers: { Authorization: `Bearer ${tokenData.access_token}` }
+    });
+    const profile = await profileRes.json();
+    const user = findOrCreateOAuthUser('google', { id: profile.id, name: profile.name, email: profile.email });
+    redirectWithOAuthSuccess(res, user);
+  } catch (e) {
+    res.redirect('/?oauth_error=' + encodeURIComponent(e.message));
+  }
+});
+
+// Facebook OAuth Callback
+router.get('/oauth/facebook/callback', async (req, res) => {
+  try {
+    const { code, error } = req.query;
+    if (error || !code) return res.redirect('/?oauth_error=' + encodeURIComponent(error || 'Missing code'));
+    const redirectUri = `${getBaseUrl(req)}/api/auth/oauth/facebook/callback`;
+    const tokenRes = await fetch(`https://graph.facebook.com/v19.0/oauth/access_token?client_id=${encodeURIComponent(process.env.FACEBOOK_APP_ID)}&redirect_uri=${encodeURIComponent(redirectUri)}&client_secret=${encodeURIComponent(process.env.FACEBOOK_APP_SECRET)}&code=${encodeURIComponent(code)}`);
+    const tokenData = await tokenRes.json();
+    if (!tokenData.access_token) throw new Error(tokenData.error?.message || 'Facebook token exchange failed');
+    const profileRes = await fetch(`https://graph.facebook.com/me?fields=id,name,email&access_token=${encodeURIComponent(tokenData.access_token)}`);
+    const profile = await profileRes.json();
+    const user = findOrCreateOAuthUser('facebook', { id: profile.id, name: profile.name, email: profile.email });
+    redirectWithOAuthSuccess(res, user);
+  } catch (e) {
+    res.redirect('/?oauth_error=' + encodeURIComponent(e.message));
+  }
+});
+
+// Instagram OAuth Callback
+router.get('/oauth/instagram/callback', async (req, res) => {
+  try {
+    const { code, error } = req.query;
+    if (error || !code) return res.redirect('/?oauth_error=' + encodeURIComponent(error || 'Missing code'));
+    const redirectUri = `${getBaseUrl(req)}/api/auth/oauth/instagram/callback`;
+    const tokenRes = await fetch('https://api.instagram.com/oauth/access_token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        client_id: process.env.INSTAGRAM_CLIENT_ID,
+        client_secret: process.env.INSTAGRAM_CLIENT_SECRET,
+        grant_type: 'authorization_code',
+        redirect_uri: redirectUri,
+        code
+      })
+    });
+    const tokenData = await tokenRes.json();
+    if (!tokenData.access_token) throw new Error(tokenData.error_message || 'Instagram token exchange failed');
+    const profileRes = await fetch(`https://graph.instagram.com/me?fields=id,username&access_token=${encodeURIComponent(tokenData.access_token)}`);
+    const profile = await profileRes.json();
+    const user = findOrCreateOAuthUser('instagram', { id: profile.id, name: profile.username, email: null });
+    redirectWithOAuthSuccess(res, user);
+  } catch (e) {
+    res.redirect('/?oauth_error=' + encodeURIComponent(e.message));
+  }
+});
+
+// Apple Sign In Callback (form_post)
+router.post('/oauth/apple/callback', (req, res) => {
+  try {
+    const { id_token, user: userJson, error } = req.body;
+    if (error || !id_token) return res.redirect('/?oauth_error=' + encodeURIComponent(error || 'Missing id_token'));
+    const payload = JSON.parse(Buffer.from(id_token.split('.')[1], 'base64').toString('utf8'));
+    let fullName = null;
+    if (userJson) {
+      try {
+        const parsed = typeof userJson === 'string' ? JSON.parse(userJson) : userJson;
+        if (parsed.name) fullName = [parsed.name.firstName, parsed.name.lastName].filter(Boolean).join(' ');
+      } catch {}
+    }
+    const user = findOrCreateOAuthUser('apple', { id: payload.sub, name: fullName || payload.email || 'Apple User', email: payload.email });
+    redirectWithOAuthSuccess(res, user);
+  } catch (e) {
+    res.redirect('/?oauth_error=' + encodeURIComponent(e.message));
+  }
 });
 
 router.post('/change-password', authenticate, (req, res) => {

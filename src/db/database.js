@@ -310,6 +310,7 @@ function initDB() {
   const safeAlter = (sql) => { try { db.exec(sql); } catch (e) {} };
   safeAlter('ALTER TABLE users ADD COLUMN linked_id INTEGER');
   safeAlter('ALTER TABLE users ADD COLUMN class_id INTEGER');
+  safeAlter('ALTER TABLE users ADD COLUMN email TEXT');
   safeAlter('ALTER TABLE events ADD COLUMN event_time TEXT');
   safeAlter('ALTER TABLE events ADD COLUMN venue TEXT');
   safeAlter('ALTER TABLE events ADD COLUMN incharge TEXT');
