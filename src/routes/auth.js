@@ -105,7 +105,7 @@ router.post('/reset-password', (req, res) => {
 function getOAuthCreds(provider) {
   const envMap = {
     google: { id: process.env.GOOGLE_CLIENT_ID, secret: process.env.GOOGLE_CLIENT_SECRET },
-    apple: { id: process.env.APPLE_CLIENT_ID, secret: process.env.APPLE_PRIVATE_KEY || '' },
+    github: { id: process.env.GITHUB_CLIENT_ID, secret: process.env.GITHUB_CLIENT_SECRET },
     facebook: { id: process.env.FACEBOOK_APP_ID, secret: process.env.FACEBOOK_APP_SECRET },
     instagram: { id: process.env.INSTAGRAM_CLIENT_ID, secret: process.env.INSTAGRAM_CLIENT_SECRET }
   };
@@ -117,12 +117,12 @@ function getOAuthCreds(provider) {
 
 router.get('/oauth/status', (req, res) => {
   const g = getOAuthCreds('google');
-  const a = getOAuthCreds('apple');
+  const gh = getOAuthCreds('github');
   const f = getOAuthCreds('facebook');
   const i = getOAuthCreds('instagram');
   res.json({
     google: Boolean(g.clientId && g.clientSecret),
-    apple: Boolean(a.clientId),
+    github: Boolean(gh.clientId && gh.clientSecret),
     facebook: Boolean(f.clientId && f.clientSecret),
     instagram: Boolean(i.clientId && i.clientSecret)
   });
@@ -139,9 +139,9 @@ router.get('/oauth/:provider', (req, res) => {
       envKey: 'GOOGLE_CLIENT_ID & GOOGLE_CLIENT_SECRET',
       url: (id) => `https://accounts.google.com/o/oauth2/v2/auth?client_id=${encodeURIComponent(id)}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=code&scope=openid%20email%20profile&access_type=offline`
     },
-    apple: {
-      envKey: 'APPLE_CLIENT_ID',
-      url: (id) => `https://appleid.apple.com/auth/authorize?client_id=${encodeURIComponent(id)}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=code%20id_token&response_mode=form_post&scope=name%20email`
+    github: {
+      envKey: 'GITHUB_CLIENT_ID & GITHUB_CLIENT_SECRET',
+      url: (id) => `https://github.com/login/oauth/authorize?client_id=${encodeURIComponent(id)}&redirect_uri=${encodeURIComponent(redirectUri)}&scope=user:email`
     },
     facebook: {
       envKey: 'FACEBOOK_APP_ID & FACEBOOK_APP_SECRET',
@@ -244,20 +244,41 @@ router.get('/oauth/instagram/callback', async (req, res) => {
   }
 });
 
-// Apple Sign In Callback (form_post)
-router.post('/oauth/apple/callback', (req, res) => {
+// GitHub OAuth Callback (Free)
+router.get('/oauth/github/callback', async (req, res) => {
   try {
-    const { id_token, user: userJson, error } = req.body;
-    if (error || !id_token) return res.redirect('/?oauth_error=' + encodeURIComponent(error || 'Missing id_token'));
-    const payload = JSON.parse(Buffer.from(id_token.split('.')[1], 'base64').toString('utf8'));
-    let fullName = null;
-    if (userJson) {
-      try {
-        const parsed = typeof userJson === 'string' ? JSON.parse(userJson) : userJson;
-        if (parsed.name) fullName = [parsed.name.firstName, parsed.name.lastName].filter(Boolean).join(' ');
-      } catch {}
+    const { code, error } = req.query;
+    if (error || !code) return res.redirect('/?oauth_error=' + encodeURIComponent(error || 'Missing code'));
+    const creds = getOAuthCreds('github');
+    const redirectUri = `${getBaseUrl(req)}/api/auth/oauth/github/callback`;
+    const tokenRes = await fetch('https://github.com/login/oauth/access_token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify({
+        client_id: creds.clientId,
+        client_secret: creds.clientSecret,
+        code,
+        redirect_uri: redirectUri
+      })
+    });
+    const tokenData = await tokenRes.json();
+    if (!tokenData.access_token) throw new Error(tokenData.error_description || 'GitHub token exchange failed');
+    const profileRes = await fetch('https://api.github.com/user', {
+      headers: { Authorization: `Bearer ${tokenData.access_token}`, 'User-Agent': 'SAGES-Devkar-App' }
+    });
+    const profile = await profileRes.json();
+    let email = profile.email;
+    if (!email) {
+      const emailsRes = await fetch('https://api.github.com/user/emails', {
+        headers: { Authorization: `Bearer ${tokenData.access_token}`, 'User-Agent': 'SAGES-Devkar-App' }
+      });
+      const emails = await emailsRes.json();
+      if (Array.isArray(emails)) {
+        const primary = emails.find(e => e.primary) || emails[0];
+        email = primary?.email || null;
+      }
     }
-    const user = findOrCreateOAuthUser('apple', { id: payload.sub, name: fullName || payload.email || 'Apple User', email: payload.email });
+    const user = findOrCreateOAuthUser('github', { id: profile.id, name: profile.name || profile.login, email });
     redirectWithOAuthSuccess(res, user);
   } catch (e) {
     res.redirect('/?oauth_error=' + encodeURIComponent(e.message));

@@ -46,7 +46,7 @@ router.get('/oauth', authorize('admin'), (req, res) => {
 });
 
 router.put('/oauth', authorize('admin'), (req, res) => {
-  const providers = ['google', 'apple', 'facebook', 'instagram'];
+  const providers = ['google', 'github', 'facebook', 'instagram'];
   const upsert = db.prepare(`
     INSERT INTO oauth_configs (provider, client_id, client_secret) VALUES (?, ?, ?)
     ON CONFLICT(provider) DO UPDATE SET

@@ -816,8 +816,8 @@ textarea.form-input { resize: vertical; min-height: 80px; }
           <button type="button" class="btn btn-sm btn-outline" onclick="socialLogin('google')" style="justify-content:center;font-size:0.78rem;border-color:#dadce0;color:#3c4043">
             <i class="fab fa-google" style="color:#DB4437"></i> Google
           </button>
-          <button type="button" class="btn btn-sm btn-outline" onclick="socialLogin('apple')" style="justify-content:center;font-size:0.78rem;border-color:#000;color:#000">
-            <i class="fab fa-apple"></i> Apple
+          <button type="button" class="btn btn-sm btn-outline" onclick="socialLogin('github')" style="justify-content:center;font-size:0.78rem;border-color:#24292e;color:#24292e">
+            <i class="fab fa-github"></i> GitHub
           </button>
           <button type="button" class="btn btn-sm btn-outline" onclick="socialLogin('facebook')" style="justify-content:center;font-size:0.78rem;border-color:#1877F2;color:#1877F2">
             <i class="fab fa-facebook"></i> Facebook
@@ -1544,17 +1544,17 @@ textarea.form-input { resize: vertical; min-height: 80px; }
           <div class="card">
             <div class="card-header"><h3>Social Login OAuth Credentials (Admin Only)</h3></div>
             <div class="card-body">
-              <p style="font-size:0.84rem;color:var(--text-light);margin-bottom:16px">Paste your Client ID &amp; Secret from Google Cloud, Apple Developer, or Meta Developer Console. Changes take effect immediately without restarting the server.</p>
+              <p style="font-size:0.84rem;color:var(--text-light);margin-bottom:16px">Paste your free OAuth Client ID &amp; Secret from Google Cloud, GitHub Developer Settings, or Meta Developer Console. Changes take effect immediately.</p>
               <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px">
                 <div style="border:1px solid var(--border);border-radius:10px;padding:14px">
-                  <h4 style="margin-bottom:10px"><i class="fab fa-google" style="color:#DB4437"></i> Google OAuth</h4>
+                  <h4 style="margin-bottom:10px"><i class="fab fa-google" style="color:#DB4437"></i> Google OAuth (Free)</h4>
                   <label class="form-label">Client ID</label><input id="oaGoogleId" class="form-input" placeholder="xxxx.apps.googleusercontent.com" style="margin-bottom:8px"/>
                   <label class="form-label">Client Secret</label><input type="password" id="oaGoogleSecret" class="form-input" placeholder="Leave blank to keep existing"/>
                 </div>
                 <div style="border:1px solid var(--border);border-radius:10px;padding:14px">
-                  <h4 style="margin-bottom:10px"><i class="fab fa-apple"></i> Apple Sign In</h4>
-                  <label class="form-label">Service / Client ID</label><input id="oaAppleId" class="form-input" placeholder="in.sagesdevkar.web" style="margin-bottom:8px"/>
-                  <label class="form-label">Private Key (Optional)</label><input type="password" id="oaAppleSecret" class="form-input" placeholder="Optional"/>
+                  <h4 style="margin-bottom:10px"><i class="fab fa-github"></i> GitHub OAuth (Free)</h4>
+                  <label class="form-label">Client ID</label><input id="oaGithubId" class="form-input" placeholder="Ov23li..." style="margin-bottom:8px"/>
+                  <label class="form-label">Client Secret</label><input type="password" id="oaGithubSecret" class="form-input" placeholder="Leave blank to keep existing"/>
                 </div>
                 <div style="border:1px solid var(--border);border-radius:10px;padding:14px">
                   <h4 style="margin-bottom:10px"><i class="fab fa-facebook" style="color:#1877F2"></i> Facebook Login</h4>
@@ -3796,7 +3796,7 @@ async function loadSettings() {
     try {
       const oa = await api('GET', '/api/settings/oauth');
       if (oa.google) document.getElementById('oaGoogleId').value = oa.google.client_id || '';
-      if (oa.apple) document.getElementById('oaAppleId').value = oa.apple.client_id || '';
+      if (oa.github) document.getElementById('oaGithubId').value = oa.github.client_id || '';
       if (oa.facebook) document.getElementById('oaFbId').value = oa.facebook.client_id || '';
       if (oa.instagram) document.getElementById('oaIgId').value = oa.instagram.client_id || '';
     } catch (e) {}
@@ -3806,7 +3806,7 @@ async function loadSettings() {
 async function saveOAuthSettings() {
   const body = {
     google: { client_id: document.getElementById('oaGoogleId').value, client_secret: document.getElementById('oaGoogleSecret').value },
-    apple: { client_id: document.getElementById('oaAppleId').value, client_secret: document.getElementById('oaAppleSecret').value },
+    github: { client_id: document.getElementById('oaGithubId').value, client_secret: document.getElementById('oaGithubSecret').value },
     facebook: { client_id: document.getElementById('oaFbId').value, client_secret: document.getElementById('oaFbSecret').value },
     instagram: { client_id: document.getElementById('oaIgId').value, client_secret: document.getElementById('oaIgSecret').value }
   };
