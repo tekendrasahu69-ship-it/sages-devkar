@@ -5,14 +5,19 @@ const { authenticate } = require('../middleware/auth');
 
 const JWT_SECRET = process.env.JWT_SECRET || 'sages_secret';
 
-// In-memory live strokes + SSE subscribers per class_id
-const liveBoards = new Map(); // class_id -> { strokes: [], meta: { teacher_name, subject, title, is_live } }
-const sseClients = new Map(); // class_id -> Set<res>
+// In-memory live strokes & screen share state per class_id
+const liveBoards = new Map();
+const sseClients = new Map();
 
 function getBoard(classId) {
   const key = String(classId);
   if (!liveBoards.has(key)) {
-    liveBoards.set(key, { strokes: [], meta: { teacher_name: '', subject: '', title: 'Live Class Board', is_live: true } });
+    liveBoards.set(key, {
+      strokes: [],
+      screenFrame: null,
+      screenUrl: '',
+      meta: { teacher_name: '', subject: '', title: 'Live Smart Board', is_live: false, screen_sharing: false }
+    });
   }
   return liveBoards.get(key);
 }
@@ -65,7 +70,63 @@ router.get('/state', (req, res) => {
   res.json(getBoard(classId));
 });
 
-// Teacher & Host draw live on Smart Board
+// Teacher & Host share Smart Board App screen frames live
+router.post('/screen-frame', (req, res) => {
+  if (!['teacher', 'host'].includes(req.user.role)) {
+    return res.status(403).json({ error: 'Only Teachers or Host can share Smart Board screen' });
+  }
+  const { class_id, frame, subject, title } = req.body;
+  if (!class_id || !frame) return res.status(400).json({ error: 'class_id and frame required' });
+  const board = getBoard(class_id);
+  board.screenFrame = frame;
+  board.screenUrl = '';
+  board.meta = {
+    teacher_name: req.user.name,
+    subject: subject || board.meta.subject || 'Smart Board',
+    title: title || board.meta.title || 'Live Smart Board Screen',
+    is_live: true,
+    screen_sharing: true
+  };
+  broadcast(class_id, 'screen', { frame, meta: board.meta });
+  res.json({ ok: true });
+});
+
+// Or connect an external Smart Board Cast / Stream URL (MJPEG / MP4 / HLS)
+router.post('/screen-url', (req, res) => {
+  if (!['teacher', 'host'].includes(req.user.role)) {
+    return res.status(403).json({ error: 'Only Teachers or Host can set Smart Board stream URL' });
+  }
+  const { class_id, stream_url, subject, title } = req.body;
+  if (!class_id || !stream_url) return res.status(400).json({ error: 'class_id and stream_url required' });
+  const board = getBoard(class_id);
+  board.screenUrl = stream_url;
+  board.screenFrame = null;
+  board.meta = {
+    teacher_name: req.user.name,
+    subject: subject || board.meta.subject || 'Smart Board',
+    title: title || board.meta.title || 'External Smart Board Stream',
+    is_live: true,
+    screen_sharing: true
+  };
+  broadcast(class_id, 'screen_url', { stream_url, meta: board.meta });
+  res.json({ ok: true, message: 'Smart Board stream connected!' });
+});
+
+router.post('/screen-stop', (req, res) => {
+  if (!['teacher', 'host'].includes(req.user.role)) {
+    return res.status(403).json({ error: 'Only Teachers or Host can stop screen share' });
+  }
+  const { class_id } = req.body;
+  if (!class_id) return res.status(400).json({ error: 'class_id required' });
+  const board = getBoard(class_id);
+  board.screenFrame = null;
+  board.screenUrl = '';
+  board.meta.screen_sharing = false;
+  broadcast(class_id, 'screen_stop', { meta: board.meta });
+  res.json({ ok: true, message: 'Screen sharing stopped' });
+});
+
+// Teacher & Host draw live on Interactive Whiteboard
 router.post('/draw', (req, res) => {
   if (!['teacher', 'host'].includes(req.user.role)) {
     return res.status(403).json({ error: 'Only Teachers or Host can write on Smart Board' });
@@ -74,6 +135,7 @@ router.post('/draw', (req, res) => {
   if (!class_id || !stroke) return res.status(400).json({ error: 'class_id and stroke required' });
   const board = getBoard(class_id);
   board.meta = {
+    ...board.meta,
     teacher_name: req.user.name,
     subject: subject || board.meta.subject || 'General',
     title: title || board.meta.title || 'Live Class',

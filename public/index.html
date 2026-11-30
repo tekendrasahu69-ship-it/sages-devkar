@@ -1502,45 +1502,101 @@ textarea.form-input { resize: vertical; min-height: 80px; }
       </div>
 
       <!-- LIVE SMART BOARD & CLASS VIDEO SECTION -->
+      <!-- LIVE SMART BOARD SCREEN SHARE & WHITEBOARD -->
       <div id="page-smartboard" class="page">
         <div class="page-header">
           <div class="page-title">
-            <h2>Live Smart Board &amp; Class Feed</h2>
+            <h2>Live Smart Board &amp; Screen Share</h2>
             <span class="badge badge-success" id="sbLiveBadge"><i class="fas fa-circle" style="font-size:0.55rem;margin-right:4px"></i> LIVE SYNC</span>
           </div>
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
             <select id="sbClassSelect" class="form-input" style="width:auto" onchange="connectSmartBoard()"></select>
-            <button class="btn btn-sm btn-outline" onclick="loadSmartBoardSessions()"><i class="fas fa-history"></i> Saved Lessons</button>
+            <button class="btn btn-sm btn-outline" onclick="toggleSbFullscreen()"><i class="fas fa-expand"></i> Fullscreen</button>
           </div>
         </div>
-        <div id="sbTeacherControls" class="card" style="margin-bottom:14px;display:none">
-          <div class="card-body" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
-            <input id="sbSubject" class="form-input" style="max-width:160px" placeholder="Subject (e.g. Maths)"/>
-            <input id="sbTitle" class="form-input" style="max-width:220px" placeholder="Lesson title..."/>
-            <div style="display:flex;gap:6px;align-items:center">
-              <button class="btn btn-sm" style="background:#0D2137;color:#fff" onclick="setSbColor('#0D2137')">Black</button>
-              <button class="btn btn-sm" style="background:#2563eb;color:#fff" onclick="setSbColor('#2563eb')">Blue</button>
-              <button class="btn btn-sm" style="background:#dc2626;color:#fff" onclick="setSbColor('#dc2626')">Red</button>
-              <button class="btn btn-sm" style="background:#16a34a;color:#fff" onclick="setSbColor('#16a34a')">Green</button>
-              <button class="btn btn-sm btn-outline" onclick="setSbColor('#ffffff', 18)"><i class="fas fa-eraser"></i> Eraser</button>
+
+        <div class="tabs-bar">
+          <button class="tab-btn active" onclick="switchTab('sb','screen')"><i class="fas fa-desktop"></i> Smart Board App Screen Share</button>
+          <button class="tab-btn" onclick="switchTab('sb','board')"><i class="fas fa-pen"></i> Interactive Whiteboard</button>
+          <button class="tab-btn" onclick="switchTab('sb','saved')"><i class="fas fa-film"></i> Saved Lessons</button>
+        </div>
+
+        <!-- TAB 1: LIVE SCREEN SHARE OF SMART BOARD APP -->
+        <div id="sb-tab-screen" class="tab-panel active">
+          <div id="sbScreenShareControls" class="card" style="margin-bottom:14px;display:none">
+            <div class="card-body" style="display:flex;flex-direction:column;gap:12px">
+              <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+                <button class="btn btn-accent" id="btnStartScreenShare" onclick="startScreenShare()">
+                  <i class="fas fa-desktop"></i> Share Smart Board App Screen
+                </button>
+                <button class="btn btn-primary" id="btnStartCamShare" onclick="startCameraBoardShare()">
+                  <i class="fas fa-video"></i> Stream Board Camera
+                </button>
+                <button class="btn btn-danger" id="btnStopScreenShare" style="display:none" onclick="stopScreenShare()">
+                  <i class="fas fa-stop-circle"></i> Stop Sharing
+                </button>
+                <span id="sbShareStatus" style="font-size:0.82rem;color:var(--text-light)">Select your Smart Board app window or screen to broadcast live to all students.</span>
+              </div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding-top:10px;border-top:1px solid var(--border)">
+                <input id="sbExtUrl" class="form-input" style="flex:1;min-width:220px" placeholder="Or paste Smart Board Cast / MJPEG / Stream URL (e.g. http://192.168.x.x:8080/video)"/>
+                <button class="btn btn-outline" onclick="connectExternalBoardStream()"><i class="fas fa-link"></i> Connect Cast URL</button>
+              </div>
             </div>
-            <button class="btn btn-sm btn-danger" onclick="clearSmartBoard()"><i class="fas fa-trash"></i> Clear</button>
-            <button class="btn btn-sm btn-accent" onclick="saveSmartBoardSnapshot()"><i class="fas fa-save"></i> Save Lesson</button>
+          </div>
+
+          <div class="card" id="sbScreenViewerCard">
+            <div class="card-header" style="display:flex;justify-content:space-between;align-items:center">
+              <h3><i class="fas fa-tv" style="color:var(--accent);margin-right:8px"></i> Live Smart Board App Display</h3>
+              <span id="sbScreenMeta" style="font-size:0.8rem;color:var(--text-light)">Waiting for Smart Board broadcast...</span>
+            </div>
+            <div class="card-body" style="background:#0a1622;min-height:360px;display:flex;align-items:center;justify-content:center;padding:12px;border-radius:0 0 12px 12px">
+              <img id="sbScreenImg" style="display:none;width:100%;max-height:540px;object-fit:contain;border-radius:8px;background:#000" alt="Live Smart Board Screen"/>
+              <img id="sbScreenExtImg" style="display:none;width:100%;max-height:540px;object-fit:contain;border-radius:8px;background:#000" alt="External Smart Board Feed"/>
+              <div id="sbScreenPlaceholder" style="text-align:center;color:#94a3b8;padding:30px">
+                <i class="fas fa-desktop" style="font-size:2.8rem;color:#F5A623;margin-bottom:12px"></i>
+                <h4 style="color:#fff;margin-bottom:6px">Smart Board Screen Not Active Yet</h4>
+                <p style="font-size:0.84rem;max-width:420px;margin:0 auto">Teacher ya Host jaise hi apne Smart Board app ka screen share start karenge, woh yahan <strong>LIVE</strong> sabhi Students aur Principal ko dikhega.</p>
+              </div>
+              <video id="sbCaptureVideo" autoplay playsinline muted style="display:none"></video>
+            </div>
           </div>
         </div>
-        <div class="card" style="margin-bottom:18px">
-          <div class="card-header" style="display:flex;justify-content:space-between;align-items:center">
-            <h3 id="sbSessionTitle"><i class="fas fa-tv" style="color:var(--accent);margin-right:8px"></i> Smart Board Live Screen</h3>
-            <span id="sbTeacherInfo" style="font-size:0.8rem;color:var(--text-light)">Waiting for teacher...</span>
+
+        <!-- TAB 2: INTERACTIVE WHITEBOARD -->
+        <div id="sb-tab-board" class="tab-panel">
+          <div id="sbTeacherControls" class="card" style="margin-bottom:14px;display:none">
+            <div class="card-body" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+              <input id="sbSubject" class="form-input" style="max-width:160px" placeholder="Subject (e.g. Maths)"/>
+              <input id="sbTitle" class="form-input" style="max-width:220px" placeholder="Lesson title..."/>
+              <div style="display:flex;gap:6px;align-items:center">
+                <button class="btn btn-sm" style="background:#0D2137;color:#fff" onclick="setSbColor('#0D2137')">Black</button>
+                <button class="btn btn-sm" style="background:#2563eb;color:#fff" onclick="setSbColor('#2563eb')">Blue</button>
+                <button class="btn btn-sm" style="background:#dc2626;color:#fff" onclick="setSbColor('#dc2626')">Red</button>
+                <button class="btn btn-sm" style="background:#16a34a;color:#fff" onclick="setSbColor('#16a34a')">Green</button>
+                <button class="btn btn-sm btn-outline" onclick="setSbColor('#ffffff', 18)"><i class="fas fa-eraser"></i> Eraser</button>
+              </div>
+              <button class="btn btn-sm btn-danger" onclick="clearSmartBoard()"><i class="fas fa-trash"></i> Clear</button>
+              <button class="btn btn-sm btn-accent" onclick="saveSmartBoardSnapshot()"><i class="fas fa-save"></i> Save Lesson</button>
+            </div>
           </div>
-          <div class="card-body" style="padding:12px;background:#f8fafc;text-align:center">
-            <canvas id="sbCanvas" width="900" height="440" style="width:100%;max-width:900px;background:#ffffff;border:2px solid var(--border);border-radius:10px;touch-action:none;cursor:crosshair"></canvas>
+          <div class="card">
+            <div class="card-header" style="display:flex;justify-content:space-between;align-items:center">
+              <h3 id="sbSessionTitle"><i class="fas fa-pen-nib" style="color:var(--accent);margin-right:8px"></i> Live Whiteboard</h3>
+              <span id="sbTeacherInfo" style="font-size:0.8rem;color:var(--text-light)">Waiting for teacher...</span>
+            </div>
+            <div class="card-body" style="padding:12px;background:#f8fafc;text-align:center">
+              <canvas id="sbCanvas" width="900" height="440" style="width:100%;max-width:900px;background:#ffffff;border:2px solid var(--border);border-radius:10px;touch-action:none;cursor:crosshair"></canvas>
+            </div>
           </div>
         </div>
-        <div class="card">
-          <div class="card-header"><h3><i class="fas fa-film" style="color:var(--primary);margin-right:8px"></i> Recorded Smart Board Lessons</h3></div>
-          <div class="card-body">
-            <div id="sbSessionsGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px"></div>
+
+        <!-- TAB 3: SAVED LESSONS -->
+        <div id="sb-tab-saved" class="tab-panel">
+          <div class="card">
+            <div class="card-header"><h3><i class="fas fa-film" style="color:var(--primary);margin-right:8px"></i> Recorded Smart Board Lessons</h3></div>
+            <div class="card-body">
+              <div id="sbSessionsGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px"></div>
+            </div>
           </div>
         </div>
       </div>
@@ -3999,6 +4055,9 @@ function drawSbStroke(ctx, s) {
   ctx.stroke();
 }
 
+let _sbScreenStream = null;
+let _sbScreenTimer = null;
+
 function initSmartBoard() {
   populateClassDropdowns();
   const sel = document.getElementById('sbClassSelect');
@@ -4008,6 +4067,8 @@ function initSmartBoard() {
   const canDraw = ['teacher', 'host'].includes(currentUser?.role);
   const ctrl = document.getElementById('sbTeacherControls');
   if (ctrl) ctrl.style.display = canDraw ? 'block' : 'none';
+  const scrCtrl = document.getElementById('sbScreenShareControls');
+  if (scrCtrl) scrCtrl.style.display = canDraw ? 'block' : 'none';
 
   const canvas = document.getElementById('sbCanvas');
   if (canvas && !_sbBound) {
@@ -4055,6 +4116,31 @@ function initSmartBoard() {
   loadSmartBoardSessions();
 }
 
+function renderSharedScreenState(data) {
+  const img = document.getElementById('sbScreenImg');
+  const ext = document.getElementById('sbScreenExtImg');
+  const ph = document.getElementById('sbScreenPlaceholder');
+  const metaEl = document.getElementById('sbScreenMeta');
+  if (data.screenFrame) {
+    img.src = data.screenFrame;
+    img.style.display = 'block';
+    ext.style.display = 'none';
+    ph.style.display = 'none';
+    if (metaEl && data.meta?.teacher_name) metaEl.textContent = `Live Screen: ${data.meta.teacher_name}`;
+  } else if (data.screenUrl) {
+    ext.src = data.screenUrl;
+    ext.style.display = 'block';
+    img.style.display = 'none';
+    ph.style.display = 'none';
+    if (metaEl && data.meta?.teacher_name) metaEl.textContent = `External Stream: ${data.meta.teacher_name}`;
+  } else {
+    img.style.display = 'none';
+    ext.style.display = 'none';
+    ph.style.display = 'block';
+    if (metaEl) metaEl.textContent = 'Waiting for Smart Board broadcast...';
+  }
+}
+
 function connectSmartBoard() {
   const cid = document.getElementById('sbClassSelect')?.value || currentUser?.class_id || 1;
   const canvas = document.getElementById('sbCanvas');
@@ -4069,9 +4155,21 @@ function connectSmartBoard() {
     const data = JSON.parse(e.data);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     (data.strokes || []).forEach(s => drawSbStroke(ctx, s));
+    renderSharedScreenState(data);
     if (data.meta?.teacher_name) {
       document.getElementById('sbTeacherInfo').textContent = `Live: ${data.meta.teacher_name} (${data.meta.subject || 'Class'})`;
     }
+  });
+  _sbEs.addEventListener('screen', (e) => {
+    const data = JSON.parse(e.data);
+    renderSharedScreenState({ screenFrame: data.frame, meta: data.meta });
+  });
+  _sbEs.addEventListener('screen_url', (e) => {
+    const data = JSON.parse(e.data);
+    renderSharedScreenState({ screenUrl: data.stream_url, meta: data.meta });
+  });
+  _sbEs.addEventListener('screen_stop', () => {
+    renderSharedScreenState({});
   });
   _sbEs.addEventListener('stroke', (e) => {
     const data = JSON.parse(e.data);
@@ -4086,6 +4184,91 @@ function connectSmartBoard() {
   _sbEs.addEventListener('snapshot', () => {
     loadSmartBoardSessions();
   });
+}
+
+async function startScreenShare() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+    return toast('Screen share is supported on Desktop/Smart Board Chrome/Edge. On mobile, use "Stream Board Camera" or "Connect Cast URL".', 'warning');
+  }
+  try {
+    const stream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 10 }, audio: false });
+    beginFrameBroadcast(stream, 'Smart Board App Screen Sharing LIVE!');
+  } catch (e) {
+    toast('Screen share cancelled or permission denied', 'error');
+  }
+}
+
+async function startCameraBoardShare() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    return toast('Camera access not supported in this browser', 'error');
+  }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+    beginFrameBroadcast(stream, 'Classroom Board Camera Streaming LIVE!');
+  } catch (e) {
+    toast('Camera permission denied', 'error');
+  }
+}
+
+function beginFrameBroadcast(stream, label) {
+  stopScreenShare(true);
+  _sbScreenStream = stream;
+  const video = document.getElementById('sbCaptureVideo');
+  video.srcObject = stream;
+  video.play();
+
+  document.getElementById('btnStopScreenShare').style.display = 'inline-flex';
+  document.getElementById('sbShareStatus').textContent = label;
+  toast(label, 'success');
+
+  stream.getVideoTracks()[0]?.addEventListener('ended', () => stopScreenShare());
+
+  const offCanvas = document.createElement('canvas');
+  const offCtx = offCanvas.getContext('2d');
+  const sendFrame = () => {
+    if (!_sbScreenStream || video.videoWidth === 0) return;
+    const maxW = 960;
+    const scale = Math.min(1, maxW / video.videoWidth);
+    offCanvas.width = Math.round(video.videoWidth * scale);
+    offCanvas.height = Math.round(video.videoHeight * scale);
+    offCtx.drawImage(video, 0, 0, offCanvas.width, offCanvas.height);
+    const frame = offCanvas.toDataURL('image/jpeg', 0.6);
+    const cid = document.getElementById('sbClassSelect')?.value || 1;
+    fetch(API + '/api/smartboard/screen-frame', {
+      method: 'POST', headers: getHeaders(),
+      body: JSON.stringify({ class_id: cid, frame })
+    }).catch(() => {});
+  };
+  _sbScreenTimer = setInterval(sendFrame, 450);
+}
+
+async function stopScreenShare(silent) {
+  if (_sbScreenTimer) { clearInterval(_sbScreenTimer); _sbScreenTimer = null; }
+  if (_sbScreenStream) { _sbScreenStream.getTracks().forEach(t => t.stop()); _sbScreenStream = null; }
+  const btnStop = document.getElementById('btnStopScreenShare');
+  if (btnStop) btnStop.style.display = 'none';
+  const st = document.getElementById('sbShareStatus');
+  if (st) st.textContent = 'Select your Smart Board app window or screen to broadcast live to all students.';
+  if (!silent) {
+    const cid = document.getElementById('sbClassSelect')?.value || 1;
+    try { await api('POST', '/api/smartboard/screen-stop', { class_id: cid }); } catch (e) {}
+    toast('Screen sharing stopped', 'info');
+  }
+}
+
+async function connectExternalBoardStream() {
+  const url = document.getElementById('sbExtUrl').value.trim();
+  if (!url) return toast('Enter Smart Board Cast / Stream URL', 'error');
+  const cid = document.getElementById('sbClassSelect')?.value || 1;
+  await api('POST', '/api/smartboard/screen-url', { class_id: cid, stream_url: url });
+  toast('Smart Board stream connected live!');
+}
+
+function toggleSbFullscreen() {
+  const card = document.getElementById('sbScreenViewerCard');
+  if (!card) return;
+  if (!document.fullscreenElement) card.requestFullscreen?.().catch(() => {});
+  else document.exitFullscreen?.();
 }
 
 async function clearSmartBoard() {
